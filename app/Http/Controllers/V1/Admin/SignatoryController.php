@@ -2,70 +2,26 @@
 
 namespace App\Http\Controllers\V1\Admin;
 
+use App\Domains\Sales\Application\SignatoryService;
+use App\Domains\Sales\Models\Signatory;
 use App\Platform\Http\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 
 class SignatoryController extends Controller
 {
-    private function companyId(Request $request): string
-    {
-        return (string) ($request->header('company') ?: $request->user()?->companies()->first()?->id ?: 'default');
-    }
-
-    private function metaPath(string $companyId): string
-    {
-        return storage_path('app/signatories_'.$companyId.'.json');
-    }
-
-    private function legacyMetaPath(): string
-    {
-        return storage_path('app/signatories.json');
-    }
-
-    private function imageDir(string $companyId): string
-    {
-        return storage_path('app/public/signatories/'.$companyId);
-    }
-
-    /** @return array<int, array<string, string>> */
-    private function readAll(string $companyId): array
-    {
-        $path = $this->metaPath($companyId);
-        if (! File::exists($path)) {
-            $path = $this->legacyMetaPath();
-            if (! File::exists($path)) {
-                return [];
-            }
-        }
-
-        $decoded = json_decode(File::get($path), true);
-
-        return is_array($decoded) ? $decoded : [];
-    }
-
-    /** @param array<int, array<string, string>> $items */
-    private function writeAll(string $companyId, array $items): void
-    {
-        $path = $this->metaPath($companyId);
-        File::ensureDirectoryExists(dirname($path));
-        File::put($path, json_encode(array_values($items), JSON_PRETTY_PRINT));
-    }
-
-    private function authorizeOwner(Request $request): void
-    {
-        abort_unless($request->user()?->isOwner(), 403);
-    }
+    public function __construct(private readonly SignatoryService $signatories) {}
 
     public function index(Request $request): JsonResponse
     {
         $this->authorizeOwner($request);
 
-        $companyId = $this->companyId($request);
+        $list = array_map(
+            fn (Signatory $signatory) => $signatory->toArray(),
+            $this->signatories->all($this->companyId($request)),
+        );
 
-        return response()->json(['signatories' => $this->readAll($companyId)]);
+        return response()->json(['signatories' => $list]);
     }
 
     public function store(Request $request): JsonResponse
@@ -74,58 +30,88 @@ class SignatoryController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'signature' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
-        ]);
+        ] + $this->rules());
 
-        $companyId = $this->companyId($request);
-        $imageDir = $this->imageDir($companyId);
-        File::ensureDirectoryExists($imageDir);
+        $signatory = $this->signatories->create(
+            $this->companyId($request),
+            $validated,
+            $validated['signature'] ?? null,
+            $validated['seal'] ?? null,
+        );
 
-        $id = Str::uuid()->toString();
-        $ext = $validated['signature']->getClientOriginalExtension() ?: 'png';
-        $filename = $id.'.'.$ext;
-        $validated['signature']->move($imageDir, $filename);
+        return response()->json(['signatory' => $signatory->toArray()], 201);
+    }
 
-        $items = $this->readAll($companyId);
-        $entry = [
-            'id' => $id,
-            'name' => $validated['name'],
-            'image_path' => 'signatories/'.$companyId.'/'.$filename,
-        ];
-        $items[] = $entry;
-        $this->writeAll($companyId, $items);
+    public function active(Request $request): JsonResponse
+    {
+        $this->authorizeOwner($request);
 
-        return response()->json(['signatory' => $entry], 201);
+        $active = $this->signatories->active($this->companyId($request));
+
+        return response()->json(['signatory' => $active?->toArray()]);
+    }
+
+    public function update(Request $request, string $id): JsonResponse
+    {
+        $this->authorizeOwner($request);
+
+        $validated = $request->validate($this->rules());
+
+        $signatory = $this->signatories->update(
+            $this->companyId($request),
+            $id,
+            $validated,
+            $validated['signature'] ?? null,
+            $validated['seal'] ?? null,
+        );
+
+        if ($signatory === null) {
+            return response()->json(['message' => 'Signatory not found.'], 404);
+        }
+
+        return response()->json(['signatory' => $signatory->toArray()]);
     }
 
     public function destroy(Request $request, string $id): JsonResponse
     {
         $this->authorizeOwner($request);
 
-        $companyId = $this->companyId($request);
-        $items = $this->readAll($companyId);
-        $remaining = [];
-        $deleted = false;
-
-        foreach ($items as $item) {
-            if (($item['id'] ?? '') === $id) {
-                $deleted = true;
-                $fullPath = storage_path('app/public/'.($item['image_path'] ?? ''));
-                if (File::exists($fullPath)) {
-                    File::delete($fullPath);
-                }
-
-                continue;
-            }
-            $remaining[] = $item;
-        }
-
-        if (! $deleted) {
+        if (! $this->signatories->delete($this->companyId($request), $id)) {
             return response()->json(['message' => 'Signatory not found.'], 404);
         }
 
-        $this->writeAll($companyId, $remaining);
-
         return response()->json(['deleted' => true]);
+    }
+
+    private function companyId(Request $request): string
+    {
+        return (string) (
+            $request->header('company')
+            ?: $request->user()?->companies()->first()?->id
+            ?: 'default'
+        );
+    }
+
+    private function authorizeOwner(Request $request): void
+    {
+        abort_unless($request->user()?->isOwner(), 403);
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    private function rules(): array
+    {
+        return [
+            'name' => ['nullable', 'string', 'max:80'],
+            'designation' => ['nullable', 'string', 'max:120'],
+            'signature' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:4096'],
+            'seal' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp,svg', 'max:4096'],
+            'enabled' => ['nullable', 'boolean'],
+            'show_signature' => ['nullable', 'boolean'],
+            'show_seal' => ['nullable', 'boolean'],
+            'remove_signature' => ['nullable', 'boolean'],
+            'remove_seal' => ['nullable', 'boolean'],
+        ];
     }
 }

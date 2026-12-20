@@ -398,6 +398,21 @@
             margin-bottom: 6px;
         }
 
+        .signature-block {
+            width: 100%;
+            margin-top: 18px;
+            page-break-inside: avoid;
+        }
+
+        .signature-block td {
+            text-align: center;
+            vertical-align: top;
+        }
+
+        .signature-image {
+            max-height: 56px;
+            max-width: 100%;
+        }
     </style>
 
 </head>
@@ -471,6 +486,8 @@
 
             @include('app.pdf.partials.payment-link')
         </div>
+
+        @include('app.pdf.partials.signatory')
     </div>
 </body>
 

@@ -155,7 +155,9 @@ Route::prefix('/v1')->group(function () {
 
             Route::get('/signatories', [SignatoryController::class, 'index']);
             Route::post('/signatories', [SignatoryController::class, 'store']);
+            Route::patch('/signatories/{id}', [SignatoryController::class, 'update']);
             Route::delete('/signatories/{id}', [SignatoryController::class, 'destroy']);
+            Route::get('/signatories/active', [SignatoryController::class, 'active']);
         });
 
         // Connected AI apps (MCP)

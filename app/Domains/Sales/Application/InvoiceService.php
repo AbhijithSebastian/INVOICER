@@ -45,6 +45,7 @@ class InvoiceService implements InvoicePdfDataProvider
         private readonly InvoicePdfAttachments $pdfAttachments,
         private readonly InvoicePaymentLinks $paymentLinks,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly SignatoryService $signatories,
     ) {}
 
     /**
@@ -342,6 +343,8 @@ class InvoiceService implements InvoicePdfDataProvider
 
         $paymentLink = $this->paymentLinks->forInvoice($invoice);
 
+        $signatory = $this->signatories->active((string) $invoice->company_id);
+
         View::share([
             'invoice' => $invoice,
             'customFields' => $customFields,
@@ -356,6 +359,7 @@ class InvoiceService implements InvoicePdfDataProvider
                 'url' => $paymentLink,
                 'qr' => $this->paymentLinks->printsQrCode($invoice->company_id) ? QrCode::svgDataUri($paymentLink) : null,
             ],
+            'signatory' => $signatory,
         ]);
 
         $templatePath = PdfTemplateUtils::resolveView('invoice', $invoiceTemplate, 'invoice1');

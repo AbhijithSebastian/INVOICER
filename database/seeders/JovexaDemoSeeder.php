@@ -259,9 +259,9 @@ class JovexaDemoSeeder extends Seeder
                 'discount_val' => 0,
                 'tax_per_item' => 'NO',
                 'discount_per_item' => 'NO',
-                'notes' => "Jovexa Softlabs — Backed by SJCET, Palai. Thank you for your business.",
+                'notes' => 'Jovexa Softlabs — Backed by SJCET, Palai. Thank you for your business.',
                 'unique_hash' => Str::random(20),
-                'template_name' => 'invoice1',
+                'template_name' => 'invoice4',
                 'currency_id' => $inr?->id ?? $company->currency_id,
                 'exchange_rate' => 1,
                 'base_sub_total' => $subTotal,
@@ -332,6 +332,6 @@ class JovexaDemoSeeder extends Seeder
             }
         }
 
-        $this->command?->info("JovexaDemoSeeder complete: Customers=".count($customers).", Items=".count($items).", Invoices={$createdInvoices}, Payments={$createdPayments}");
+        $this->command?->info('JovexaDemoSeeder complete: Customers='.count($customers).', Items='.count($items).", Invoices={$createdInvoices}, Payments={$createdPayments}");
     }
 }

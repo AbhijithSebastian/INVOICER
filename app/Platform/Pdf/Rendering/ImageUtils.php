@@ -7,12 +7,21 @@ use Illuminate\Support\Facades\File;
 class ImageUtils
 {
     /**
-     * Convert local path to Base64 encoded data source
-     *
-     * @return string
+     * Convert local path to a data-URI safe for DomPDF and browser previews.
      */
-    public static function toBase64Src($path)
+    public static function toBase64Src(?string $path): ?string
     {
-        return sprintf('data:%s;base64,%s', File::mimeType($path), base64_encode(File::get($path)));
+        if ($path === null || ! File::exists($path)) {
+            return null;
+        }
+
+        $mime = File::mimeType($path);
+        $content = File::get($path);
+
+        if ($content === false || $content === '') {
+            return null;
+        }
+
+        return sprintf('data:%s;base64,%s', $mime, base64_encode($content));
     }
 }

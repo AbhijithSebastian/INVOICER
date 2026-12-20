@@ -14,6 +14,7 @@ use Laravel\Sanctum\Sanctum;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 beforeEach(function () {
@@ -121,6 +122,7 @@ test('signatories are isolated per company and legacy storage still reads', func
 
     $legacyList = getJson('/api/v1/admin/signatories', $this->headers)->assertOk()->json('signatories');
     expect(array_column($legacyList, 'name'))->toContain('Legacy Signer');
+    expect($legacyList[0]['signature'])->toBe('signatories/x.png');
 
     $upload = post('/api/v1/admin/signatories', [
         'name' => 'Company One Signer',
@@ -188,6 +190,80 @@ test('custom_a4 preview and PDF render with rupee and company fallbacks', functi
     $pdf = get("/invoices/pdf/{$invoice->unique_hash}", $this->headers);
     $pdf->assertOk();
     expect($pdf->getContent())->toStartWith('%PDF-');
+});
+
+test('signatory images switch active and are cleaned up on remove and delete', function () {
+    Sanctum::actingAs($this->owner, ['*']);
+
+    $first = post('/api/v1/admin/signatories', [
+        'name' => 'First Signer',
+        'signature' => UploadedFile::fake()->image('sig.png', 20, 20),
+        'seal' => UploadedFile::fake()->image('seal.png', 20, 20),
+        'show_seal' => 1,
+    ], $this->headers)->assertStatus(201);
+    $firstId = $first->json('signatory.id');
+    $firstSignature = storage_path('app/public/'.$first->json('signatory.signature'));
+    $firstSeal = storage_path('app/public/'.$first->json('signatory.seal'));
+    expect(File::exists($firstSignature))->toBeTrue()
+        ->and(File::exists($firstSeal))->toBeTrue();
+
+    $second = post('/api/v1/admin/signatories', [
+        'name' => 'Second Signer',
+        'signature' => UploadedFile::fake()->image('sig2.png', 20, 20),
+    ], $this->headers)->assertStatus(201);
+    $secondId = $second->json('signatory.id');
+
+    $list = collect(getJson('/api/v1/admin/signatories', $this->headers)->assertOk()->json('signatories'))->keyBy('id');
+    expect($list[$firstId]['enabled'])->toBeFalse()
+        ->and($list[$secondId]['enabled'])->toBeTrue();
+
+    patch('/api/v1/admin/signatories/'.$firstId, ['enabled' => 1], $this->headers)->assertOk();
+    $list = collect(getJson('/api/v1/admin/signatories', $this->headers)->assertOk()->json('signatories'))->keyBy('id');
+    expect($list[$firstId]['enabled'])->toBeTrue()
+        ->and($list[$secondId]['enabled'])->toBeFalse();
+
+    patch('/api/v1/admin/signatories/'.$firstId, ['remove_seal' => 1], $this->headers)->assertOk();
+    expect(File::exists($firstSeal))->toBeFalse();
+
+    $active = getJson('/api/v1/admin/signatories/active', $this->headers)->assertOk()->json('signatory');
+    expect($active['id'])->toBe($firstId)
+        ->and($active)->not->toHaveKey('seal');
+
+    delete('/api/v1/admin/signatories/'.$firstId, [], $this->headers)->assertOk();
+    expect(File::exists($firstSignature))->toBeFalse();
+
+    delete('/api/v1/admin/signatories/'.$secondId, [], $this->headers)->assertOk();
+    expect(json_decode(File::get(storage_path('app/signatories_'.$this->company->id.'.json')), true))->toBe([]);
+});
+
+test('built-in invoice templates render the active signature and fall back to the placeholder', function () {
+    Sanctum::actingAs($this->owner, ['*']);
+
+    $customer = Customer::factory()->create(['company_id' => $this->company->id]);
+    $invoice = Invoice::factory()->hasItems(1)->create([
+        'company_id' => $this->company->id,
+        'customer_id' => $customer->id,
+        'template_name' => 'invoice1',
+    ]);
+
+    $created = post('/api/v1/admin/signatories', [
+        'name' => 'Built-in Signer',
+        'signature' => UploadedFile::fake()->image('sig.png', 20, 20),
+        'seal' => UploadedFile::fake()->image('seal.png', 20, 20),
+        'show_seal' => 1,
+    ], $this->headers)->assertStatus(201);
+
+    $html = get("/invoices/pdf/{$invoice->unique_hash}?preview=true", $this->headers)->assertOk()->getContent();
+    expect($html)->toContain('alt="Signature"')
+        ->toContain('alt="Seal"')
+        ->toContain('Built-in Signer');
+
+    delete('/api/v1/admin/signatories/'.$created->json('signatory.id'), [], $this->headers)->assertOk();
+
+    $html = get("/invoices/pdf/{$invoice->unique_hash}?preview=true", $this->headers)->assertOk()->getContent();
+    expect($html)->toContain('Authorized Signatory')
+        ->not->toContain('alt="Signature"')
+        ->not->toContain('alt="Seal"');
 });
 
 test('the authenticated company template picker route still works', function () {

@@ -1,8 +1,12 @@
 {{-- All @font-face rules — bundled and on-demand — are emitted by
      FontService::getInstalledFontFaces(). Bundled packages live under
-     resources/static/fonts/, on-demand packages under storage/fonts/. --}}
+     resources/static/fonts/, on-demand packages under storage/fonts/.
+     The paths are server filesystem paths for DomPDF, so the browser HTML
+     preview skips them instead of requesting them as web URLs. --}}
 <style type="text/css">
-    {!! implode("\n", app(\App\Platform\Pdf\Application\FontService::class)->getInstalledFontFaces()) !!}
+    @unless (request()->has('preview'))
+        {!! implode("\n", app(\App\Platform\Pdf\Application\FontService::class)->getInstalledFontFaces()) !!}
+    @endunless
 
     body {
         font-family: {!! app(\App\Platform\Pdf\Application\FontService::class)->getFontFamilyChain() !!};
