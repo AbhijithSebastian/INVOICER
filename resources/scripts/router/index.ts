@@ -24,7 +24,7 @@ import { paymentRoutes } from '../features/company/payments/routes'
 // import { expenseRoutes } from '../features/company/expenses/routes'
 import itemRoutes from '../features/company/items/routes'
 // import memberRoutes from '../features/company/members/routes'
-// import reportRoutes from '../features/company/reports/routes'
+import reportRoutes from '../features/company/reports/routes'
 import settingsRoutes from '../features/company/settings/routes'
 // import { notificationRoutes } from '../features/company/notifications/routes'
 
@@ -57,6 +57,7 @@ const companyChildren: RouteRecordRaw[] = [
   ...invoiceRoutes,
   ...paymentRoutes,
   ...itemRoutes,
+  ...reportRoutes,
   ...settingsRoutes,
   {
     path: 'templates',

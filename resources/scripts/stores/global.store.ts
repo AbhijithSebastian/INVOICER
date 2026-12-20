@@ -63,6 +63,7 @@ export const useGlobalStore = defineStore('global', () => {
     '/admin/invoices',
     '/admin/payments',
     '/admin/templates',
+    '/admin/reports',
     '/admin/settings',
   ]
 
