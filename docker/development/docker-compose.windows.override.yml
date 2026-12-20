@@ -1,0 +1,13 @@
+services:
+  php-fpm:
+    volumes:
+      - ../../:/var/www/html
+      - invoiceshelf-dev-vendor:/var/www/html/vendor
+
+  nginx:
+    ports:
+      !override
+      - '8081:80'
+
+volumes:
+  invoiceshelf-dev-vendor:
