@@ -2224,8 +2224,8 @@
   },
   "validation": {
     "invalid_phone": "Numero de telefono invalido",
-    "invalid_url": "URL no válida (por ejemplo, http://www.invoiceshelf.com)",
-    "invalid_domain_url": "URL no válida (por ejemplo, invoiceshelf.com)",
+    "invalid_url": "URL no válida (por ejemplo, http://www.invoicer.com)",
+    "invalid_domain_url": "URL no válida (por ejemplo, invoicer.com)",
     "required": "Se requiere campo",
     "email_incorrect": "Email incorrecto.",
     "email_already_taken": "Este email ya está en uso",

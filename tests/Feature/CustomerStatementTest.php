@@ -235,5 +235,7 @@ test('outstanding statement PDF preview includes account totals', function () {
         ->assertOk()
         ->assertSee('Gross invoice due')
         ->assertSee('Available credit')
-        ->assertSee('Net account balance');
+        ->assertSee('Net account balance')
+        ->assertSee('Powered by')
+        ->assertSee('INVOICER');
 });

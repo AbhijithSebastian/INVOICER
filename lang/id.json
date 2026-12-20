@@ -2230,8 +2230,8 @@
   },
   "validation": {
     "invalid_phone": "Invalid Phone Number",
-    "invalid_url": "Alamat web tidak valid (contoh: http://www.invoiceshelf.com)",
-    "invalid_domain_url": "Alamat web tidak valid (contoh: invoiceshelf.com)",
+    "invalid_url": "Alamat web tidak valid (contoh: http://www.invoicer.com)",
+    "invalid_domain_url": "Alamat web tidak valid (contoh: invoicer.com)",
     "required": "Field is required",
     "email_incorrect": "Surel Salah.",
     "email_already_taken": "The email has already been taken.",

@@ -31,7 +31,7 @@ class MarketplaceClient
     public function beginPairing(): Response
     {
         return $this->request()->post(self::API_PREFIX.'/device/code', [
-            'installation_name' => (string) config('app.name', 'InvoiceShelf').' — '.parse_url((string) config('app.url'), PHP_URL_HOST),
+            'installation_name' => (string) config('app.name', 'INVOICER').' — '.parse_url((string) config('app.url'), PHP_URL_HOST),
             'invoiceshelf_version' => (string) Setting::getSetting('version'),
             'module_api_version' => (string) config('invoiceshelf.marketplace.module_api_version'),
             'php_version' => PHP_VERSION,

@@ -2231,8 +2231,8 @@
   },
   "validation": {
     "invalid_phone": "Невалиден телефонски број",
-    "invalid_url": "Невалиден URL (пр.: http://www.invoiceshelf.com)",
-    "invalid_domain_url": "Невалиден URL (пр.: invoiceshelf.com)",
+    "invalid_url": "Невалиден URL (пр.: http://www.invoicer.com)",
+    "invalid_domain_url": "Невалиден URL (пр.: invoicer.com)",
     "required": "Полето е задолжително",
     "email_incorrect": "Неточна е-пошта.",
     "email_already_taken": "Е-поштата е веќе зафатена.",

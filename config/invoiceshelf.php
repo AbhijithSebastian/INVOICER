@@ -135,7 +135,7 @@ return [
     'powered_by' => [
         'enabled' => (bool) env('INVOICESHELF_POWERED_BY', true),
         'name' => env('INVOICESHELF_POWERED_BY_NAME', 'INVOICER'),
-        'url' => env('INVOICESHELF_POWERED_BY_URL', 'https://invoiceshelf.com'),
+        'url' => env('INVOICESHELF_POWERED_BY_URL', 'https://github.com/AbhijithSebastian/INVOICER'),
     ],
 
     /*
@@ -156,7 +156,7 @@ return [
     * uses the install (AGPL section 13). {version} becomes the running
     * version. A modified build points it at its own source.
     */
-    'source_url' => env('INVOICESHELF_SOURCE_URL', 'https://github.com/InvoiceShelf/InvoiceShelf/tree/{version}'),
+    'source_url' => env('INVOICESHELF_SOURCE_URL', 'https://github.com/AbhijithSebastian/INVOICER/tree/{version}'),
 
     /*
     * Whether the app runs inside the official Docker image, which sets

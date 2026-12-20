@@ -17,7 +17,7 @@ services:
     networks:
       - invoiceshelf
     environment:
-      - APP_NAME=InvoiceShelf
+      - APP_NAME=INVOICER
       - APP_ENV=production
       - APP_DEBUG=false
       - APP_URL=http://localhost:8090

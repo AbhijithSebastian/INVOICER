@@ -10,7 +10,7 @@ export interface PoweredBy {
 
 const DEFAULT_POWERED_BY: PoweredBy = {
   name: 'INVOICER',
-  url: 'https://invoiceshelf.com',
+  url: 'https://github.com/AbhijithSebastian/INVOICER',
 }
 
 /**

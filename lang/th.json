@@ -2231,8 +2231,8 @@
   },
   "validation": {
     "invalid_phone": "หมายเลขโทรศัพท์ไม่ถูกต้อง",
-    "invalid_url": "URL ไม่ถูกต้อง (เช่น http://www.invoiceshelf.com)",
-    "invalid_domain_url": "URL ไม่ถูกต้อง (เช่น: invoiceshelf.com)",
+    "invalid_url": "URL ไม่ถูกต้อง (เช่น http://www.invoicer.com)",
+    "invalid_domain_url": "URL ไม่ถูกต้อง (เช่น: invoicer.com)",
     "required": "ต้องกรอกข้อมูล",
     "email_incorrect": "อีเมลไม่ถูกต้อง",
     "email_already_taken": "อีเมลถูกถ่ายไปแล้ว",

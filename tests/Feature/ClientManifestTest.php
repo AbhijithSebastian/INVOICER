@@ -122,7 +122,7 @@ test('branding follows the instance settings and answers null when unset', funct
         'login_page_heading' => null,
         'login_page_description' => null,
         'copyright_text' => null,
-        'powered_by' => ['name' => 'InvoiceShelf', 'url' => 'https://invoiceshelf.com'],
+        'powered_by' => ['name' => 'INVOICER', 'url' => 'https://github.com/AbhijithSebastian/INVOICER'],
     ]);
 
     Setting::setSettings([
@@ -139,7 +139,7 @@ test('branding follows the instance settings and answers null when unset', funct
         'login_page_heading' => 'Welcome back',
         'login_page_description' => 'Sign in to keep invoicing.',
         'copyright_text' => 'Acme Inc.',
-        'powered_by' => ['name' => 'InvoiceShelf', 'url' => 'https://invoiceshelf.com'],
+        'powered_by' => ['name' => 'INVOICER', 'url' => 'https://github.com/AbhijithSebastian/INVOICER'],
     ]);
 });
 

@@ -2230,8 +2230,8 @@
   },
   "validation": {
     "invalid_phone": "Zlé telefónné číslo",
-    "invalid_url": "Nesprávna URL adresa (ex: http://www.invoiceshelf.com)",
-    "invalid_domain_url": "Nesprávna URL (ex: invoiceshelf.com)",
+    "invalid_url": "Nesprávna URL adresa (ex: http://www.invoicer.com)",
+    "invalid_domain_url": "Nesprávna URL (ex: invoicer.com)",
     "required": "Povinné pole",
     "email_incorrect": "Zlý email.",
     "email_already_taken": "Email sa uz používa.",

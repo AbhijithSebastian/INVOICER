@@ -30,7 +30,7 @@ services:
         context: ../../
         dockerfile: docker/production/Dockerfile
     environment:
-      - APP_NAME=Laravel
+      - APP_NAME=INVOICER
       - APP_ENV=local
       - APP_DEBUG=true
       - APP_URL=http://localhost:8090

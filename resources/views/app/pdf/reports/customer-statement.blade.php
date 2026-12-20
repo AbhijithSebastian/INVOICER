@@ -125,5 +125,7 @@
             </table>
         </div>
     @endif
+
+    <p class="report-brand">Powered by <span class="report-brand-name">INVOICER</span></p>
 </body>
 </html>

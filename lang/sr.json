@@ -2230,8 +2230,8 @@
   },
   "validation": {
     "invalid_phone": "Pogrešan Broj Telefona",
-    "invalid_url": "Nevažeći URL (primer: http://www.invoiceshelf.com)",
-    "invalid_domain_url": "Pogrešan URL (primer: invoiceshelf.com)",
+    "invalid_url": "Nevažeći URL (primer: http://www.invoicer.com)",
+    "invalid_domain_url": "Pogrešan URL (primer: invoicer.com)",
     "required": "Obavezno polje",
     "email_incorrect": "Pogrešan E-mail",
     "email_already_taken": "Navedeni E-mail je zauzet",

@@ -184,4 +184,21 @@
         text-align: right;
         color: #5851D8;
     }
+
+    /* -- Brand line -- */
+
+    .report-brand {
+        padding-top: 16px;
+        font-size: 9px;
+        line-height: 14px;
+        letter-spacing: 0.06em;
+        text-align: right;
+        text-transform: uppercase;
+        color: #8A8A9A;
+    }
+
+    .report-brand-name {
+        font-weight: bold;
+        color: #5851D8;
+    }
 </style>

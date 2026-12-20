@@ -170,3 +170,21 @@ test('every report shares the company logo with its header', function (string $r
     'profit-loss',
     'purchases',
 ]);
+
+/**
+ * Reports are INVOICER documents, so each one signs itself at the foot.
+ */
+test('every report carries the INVOICER brand line', function (string $report) {
+    reportPreview($report, $this->company->unique_hash, '2026-01-01', '2026-01-31')
+        ->assertOk()
+        ->assertSee('report-brand', false)
+        ->assertSee('Powered by')
+        ->assertSee('INVOICER');
+})->with([
+    'sales/customers',
+    'sales/items',
+    'expenses',
+    'tax-summary',
+    'profit-loss',
+    'purchases',
+]);

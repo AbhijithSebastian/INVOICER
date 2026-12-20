@@ -50,7 +50,7 @@ docker run --detach --name "$name" \
     --cap-drop ALL \
     --security-opt no-new-privileges \
     --volume "$name-storage:/var/www/html/storage" \
-    --env APP_NAME=InvoiceShelf \
+    --env APP_NAME=INVOICER \
     --env APP_KEY="base64:$(openssl rand -base64 32)" \
     --env APP_URL="$base" \
     --env INVOICESHELF_DOTENV=false \

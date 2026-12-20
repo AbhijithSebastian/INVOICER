@@ -2231,8 +2231,8 @@
   },
   "validation": {
     "invalid_phone": "Numéro de téléphone invalide",
-    "invalid_url": "URL invalide (ex: http://www.invoiceshelf.com)",
-    "invalid_domain_url": "URL invalide (ex: invoiceshelf.com)",
+    "invalid_url": "URL invalide (ex: http://www.invoicer.com)",
+    "invalid_domain_url": "URL invalide (ex: invoicer.com)",
     "required": "Champ requis",
     "email_incorrect": "Adresse Email incorrecte.",
     "email_already_taken": "Un compte est déjà associé à cette adresse email.",

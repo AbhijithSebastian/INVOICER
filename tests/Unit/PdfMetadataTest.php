@@ -17,7 +17,7 @@ test('it builds properties from the document and company', function () {
         'Title' => 'Invoice INV-000042',
         'Subject' => 'Invoice',
         'Author' => 'ACME Corp',
-        'Creator' => config('app.name', 'InvoiceShelf'),
+        'Creator' => config('app.name', 'INVOICER'),
     ]);
 });
 
