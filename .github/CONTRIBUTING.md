@@ -1,4 +1,4 @@
-# Welcome to InvoiceShelf contributing guide <!-- omit in toc -->
+# Welcome to INVOICER contributing guide <!-- omit in toc -->
 
 Thank you for investing your time in contributing to our project! :sparkles:.
 
@@ -21,11 +21,11 @@ To get an overview of the project, read the [README](../README.md) file. Here ar
 
 #### Create a new issue
 
-If you spot a problem, [search if an issue already exists](https://docs.github.com/en/github/searching-for-information-on-github/searching-on-github/searching-issues-and-pull-requests#search-by-the-title-body-or-comments). If a related issue doesn't exist, you can open a new issue using a relevant [issue form](https://github.com/InvoiceShelf/InvoiceShelf/issues/new/choose).
+If you spot a problem, [search if an issue already exists](https://docs.github.com/en/github/searching-for-information-on-github/searching-on-github/searching-issues-and-pull-requests#search-by-the-title-body-or-comments). If a related issue doesn't exist, you can open a new issue using a relevant [issue form](https://github.com/AbhijithSebastian/INVOICER/issues/new/choose).
 
 #### Solve an issue
 
-Scan through our [existing issues](https://github.com/InvoiceShelf/InvoiceShelf/issues) to find one that interests you. You can narrow down the search using `labels` as filters. See "[Label reference](https://docs.github.com/en/contributing/collaborating-on-github-docs/label-reference)" for more information. As a general rule, we don’t assign issues to anyone. If you find an issue to work on, you are welcome to open a PR with a fix.
+Scan through our [existing issues](https://github.com/AbhijithSebastian/INVOICER/issues) to find one that interests you. You can narrow down the search using `labels` as filters. See "[Label reference](https://docs.github.com/en/contributing/collaborating-on-github-docs/label-reference)" for more information. As a general rule, we don’t assign issues to anyone. If you find an issue to work on, you are welcome to open a PR with a fix.
 
 ### Make Changes
 
@@ -60,6 +60,6 @@ Once you submit your PR, a project maintainer will review your proposal. We may 
 
 ### Your PR is merged!
 
-Congratulations :tada::tada: The InvoiceShelf team thanks you :sparkles:.
+Congratulations :tada::tada: The INVOICER maintainers thank you :sparkles:.
 
-Once your PR is merged, your contributions will be publicly visible on the [InvoiceShelf repository](https://github.com/InvoiceShelf/InvoiceShelf).
+Once your PR is merged, your contributions will be publicly visible on the [INVOICER repository](https://github.com/AbhijithSebastian/INVOICER).

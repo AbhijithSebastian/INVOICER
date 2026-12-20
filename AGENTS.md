@@ -6,7 +6,7 @@ run `composer run ai-docs` to (re)create them.
 
 ## Project Overview
 
-InvoiceShelf is an open-source invoicing and expense tracking application built with Laravel 13 (PHP 8.4+; the Docker image ships 8.5) and Vue 3. It supports multi-company tenancy, customer portals, recurring invoices, and PDF generation.
+INVOICER is an open-source invoicing and expense tracking application built with Laravel 13 (PHP 8.4+; the Docker image ships 8.5) and Vue 3. It supports multi-company tenancy, customer portals, recurring invoices, and PDF generation.
 
 ## Common Commands
 
@@ -203,7 +203,7 @@ See PRs #618 / #683.
 All business logic must live in Service classes (`app/Services/`), not in Models or Controllers. Controllers are thin — they authorize, call the service, and return a response. Models only contain relationships, scopes, accessors, mutators, and constants. Services are injected via constructor injection.
 
 ### Testing (TDD)
-InvoiceShelf follows TDD development style:
+INVOICER follows TDD development style:
 - **Feature tests** (`tests/Feature/`) — test API routes end-to-end (HTTP requests, responses, database assertions)
 - **Unit tests** (`tests/Unit/`) — test service classes and business logic in isolation
 - Write tests before or alongside implementation. Every new feature or bug fix must have tests.

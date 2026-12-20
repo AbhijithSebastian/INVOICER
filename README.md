@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
-    <img src="resources/static/img/logo-full.svg" alt="InvoiceShelf" width="232">
+    <img src="resources/static/img/logo-full.svg" alt="INVOICER" width="232">
   </picture>
 </p>
 
@@ -10,35 +10,22 @@
 </p>
 
 <p align="center">
-  <a href="https://invoiceshelf.com/download"><strong>Download InvoiceShelf</strong></a>
+  <a href="https://github.com/AbhijithSebastian/INVOICER"><strong>Source code</strong></a>
   ·
-  <a href="https://demo.invoiceshelf.com/"><strong>Try the live demo</strong></a>
-  ·
-  <a href="https://docs.invoiceshelf.com/">Documentation</a>
-  ·
-  <a href="https://discord.gg/eHXf4zWhsR">Join Discord</a>
+  <a href="https://github.com/AbhijithSebastian/INVOICER/issues">Report an issue</a>
 </p>
 
 > [!WARNING]
-> The default `3.x` branch is an alpha preview. It is ready for testing and
-> feedback, but not for production data. Use the supported
-> [`2.x` release](https://github.com/InvoiceShelf/InvoiceShelf/tree/2.x) for a
-> production installation.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/dashboard-dark.webp">
-  <img alt="The InvoiceShelf dashboard: what customers owe, split into overdue and due soon, and a year of sales, receipts and expenses" src=".github/assets/dashboard-light.webp">
-</picture>
+> INVOICER is based on the InvoiceShelf 3.x alpha preview. It is ready for
+> testing and feedback, but not for production data. Back up your data before
+> you upgrade.
 
 ## Run your invoicing from one place
 
-InvoiceShelf is a self-hosted web application for creating invoices, tracking
+INVOICER is a self-hosted web application for creating invoices, tracking
 payments and expenses, and keeping customer accounts organised. It is built for
 freelancers and small businesses that want a focused workflow without giving up
 control of their data.
-
-Want to look around before installing? The [public demo](https://demo.invoiceshelf.com/)
-includes sample data and resets automatically.
 
 - Create invoices and estimates, then export polished PDFs.
 - Record payments and see what each customer still owes.
@@ -54,7 +41,7 @@ application heavier.
 
 ### E-invoicing
 
-InvoiceShelf 3.x issues e-invoices to the European standard EN 16931 through
+INVOICER 3.x issues e-invoices to the European standard EN 16931 through
 the official [E-Invoicing module](https://github.com/InvoiceShelf/module-e-invoicing):
 
 - An invoice's PDF becomes a **ZUGFeRD / Factur-X** hybrid e-invoice, a
@@ -68,50 +55,33 @@ the official [E-Invoicing module](https://github.com/InvoiceShelf/module-e-invoi
 It needs the Gotenberg PDF driver. UBL formats (Peppol BIS Billing, XRechnung
 UBL) and sending through Peppol are planned.
 
-## Install InvoiceShelf
+## Install INVOICER
 
-### Production: InvoiceShelf 2.x
+INVOICER runs on PHP 8.4 or 8.5 and supports MySQL/MariaDB, PostgreSQL, and
+SQLite. Docker includes the required application runtime.
 
-Install the current stable release from the
-[self-hosted download page](https://invoiceshelf.com/download), or run the
-official Docker image with the `:latest` tag. Follow the
-[installation guide](https://docs.invoiceshelf.com/installation.html) for the
-complete setup and upgrade instructions.
-
-### Preview: InvoiceShelf 3.x
-
-Use the preview only with disposable or backed-up data:
-
-- Download the latest 3.x preview from the
-  [self-hosted download page](https://invoiceshelf.com/download).
-- For Docker, use `invoiceshelf/invoiceshelf:next` instead of `:latest` in the
-  [official Compose setup](https://github.com/InvoiceShelf/docker).
-
-A minimal SQLite Docker setup looks like this:
+Clone the repository and start the Docker development stack:
 
 ```bash
-git clone https://github.com/InvoiceShelf/docker.git invoiceshelf
-cd invoiceshelf
-cp docker-compose.sqlite.yml docker-compose.yml
-# For the 3.x preview, change the image tag in docker-compose.yml to :next.
-docker compose up -d
+git clone https://github.com/AbhijithSebastian/INVOICER.git invoicer
+cd invoicer
+cp .env.example .env
+./devenv
 ```
 
-Open <http://localhost:8090> and finish the setup wizard. Read the
-[Docker guide](https://docs.invoiceshelf.com/install/docker.html) before using
-InvoiceShelf on a public server.
+Open <http://invoiceshelf.test> and finish the setup wizard. See
+[`docker/development`](docker/development/README.md) for the stack details.
 
 For a traditional web-server installation, see the
-[manual installation guide](https://docs.invoiceshelf.com/install/manual.html).
-InvoiceShelf 3.x requires PHP 8.4 or 8.5 and supports MySQL/MariaDB,
-PostgreSQL, and SQLite. Docker includes the required application runtime.
+[upstream manual installation guide](https://docs.invoiceshelf.com/install/manual.html).
+Read the [upstream Docker guide](https://docs.invoiceshelf.com/install/docker.html)
+before you run INVOICER on a public server.
 
 ## Learn and get help
 
-- [User and installation documentation](https://docs.invoiceshelf.com/)
-- [API reference](https://api-docs.invoiceshelf.com/)
-- [Discord community](https://discord.gg/eHXf4zWhsR)
-- [Bug reports and feature requests](https://github.com/InvoiceShelf/InvoiceShelf/issues)
+- [Upstream InvoiceShelf documentation](https://docs.invoiceshelf.com/)
+- [Upstream API reference](https://api-docs.invoiceshelf.com/)
+- [Bug reports and feature requests](https://github.com/AbhijithSebastian/INVOICER/issues)
 
 ## Contribute
 
@@ -119,10 +89,13 @@ Code contributions are welcome. Start with the
 [contribution guide](CONTRIBUTING.md) and use the development environment in
 [`docker/development`](docker/development/README.md).
 
-You can also help translate InvoiceShelf on
-[Crowdin](https://crowdin.com/project/invoiceshelf).
+## Credits
+
+INVOICER is a rebrand of [InvoiceShelf](https://github.com/InvoiceShelf/InvoiceShelf),
+an open-source invoicing application. INVOICER is not affiliated with the
+InvoiceShelf project.
 
 ## License
 
-InvoiceShelf is released under the
+INVOICER is released under the
 [GNU Affero General Public License v3.0](LICENSE).

@@ -1,11 +1,11 @@
-# InvoiceShelf development environment
+# INVOICER development environment
 
 The repository includes a Docker Compose development stack for Linux and macOS.
 It provides PHP 8.4, nginx, your chosen database, Adminer, and Mailpit. An
 optional Gotenberg service is available for PDF development.
 
-> This stack is for development only. For a production installation, use the
-> [official Docker repository](https://github.com/InvoiceShelf/docker).
+> This stack is for development only. For a production installation, see the
+> [upstream InvoiceShelf Docker repository](https://github.com/InvoiceShelf/docker).
 
 ## Start the stack
 
@@ -13,8 +13,8 @@ You need Git, Docker, and Docker Compose. Clone your fork, prepare the local
 environment file, and run the interactive helper from the repository root:
 
 ```bash
-git clone git@github.com:YOUR-USERNAME/InvoiceShelf.git
-cd InvoiceShelf
+git clone https://github.com/AbhijithSebastian/INVOICER.git invoicer
+cd invoicer
 cp .env.example .env
 ./devenv
 ```
@@ -69,7 +69,7 @@ command asks for confirmation before deleting anything.
 
 | Service | Address |
 | --- | --- |
-| InvoiceShelf | <http://invoiceshelf.test> |
+| INVOICER | <http://invoiceshelf.test> |
 | Adminer | <http://localhost:8080> |
 | Mailpit | <http://localhost:8025> |
 

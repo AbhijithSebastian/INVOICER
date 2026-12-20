@@ -7,7 +7,5 @@
     <circle cx="33" cy="33" r="9" fill="#fff"></circle>
     <path d="M29.2 33.2 l2.6 2.7 l4.6 -5.6" fill="none" stroke="#4A3DFF" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path>
   </g>
-  <text x="60" y="32" font-family="Poppins, sans-serif" font-weight="700" font-size="27" letter-spacing="-0.7">
-    <tspan fill="#FFFFFF">Invoice</tspan><tspan fill="#8C84FF">Shelf</tspan>
-  </text>
+  <text x="60" y="32" fill="#FFFFFF" font-family="Poppins, sans-serif" font-weight="700" font-size="27" letter-spacing="-0.7">INVOICER</text>
 </svg>
