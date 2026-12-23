@@ -7,3 +7,9 @@ declare module '*.vue' {
   >
   export default component
 }
+
+declare module 'v-tooltip' {
+  const vTooltip: any
+  export default vTooltip
+  export const VTooltip: any
+}

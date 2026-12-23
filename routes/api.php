@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\V1\Admin\CustomTemplateController;
-use App\Http\Controllers\V1\Admin\SignatoryController;
+use App\Domains\Sales\Http\Controllers\Company\CustomTemplateController;
+use App\Domains\Sales\Http\Controllers\Company\SignatoryController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -145,6 +145,9 @@ Route::prefix('/v1')->group(function () {
         require app_path('Platform/Operations/routes/updater.php');
 
         require app_path('Domains/Accounts/routes/management.php');
+
+        // Signatory choices for the invoice form (any company member).
+        Route::get('/signatories/options', [SignatoryController::class, 'options']);
 
         // Custom HTML invoice templates and authorized signatories (owner only).
         // -------------------------------------------------------

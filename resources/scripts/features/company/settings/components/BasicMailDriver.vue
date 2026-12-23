@@ -56,7 +56,7 @@ const v$ = useVuelidate(rules, basicMailConfig)
 onMounted(() => {
   for (const key in basicMailConfig) {
     if (Object.prototype.hasOwnProperty.call(props.configData, key)) {
-      ;(basicMailConfig as Record<string, unknown>)[key] = props.configData[key]
+      ;(basicMailConfig as unknown as Record<string, unknown>)[key] = props.configData[key]
     }
   }
 })

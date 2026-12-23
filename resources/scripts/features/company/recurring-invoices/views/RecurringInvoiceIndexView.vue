@@ -178,12 +178,12 @@
             :to="{ path: `recurring-invoices/${row.data.id}/view` }"
           >
             <BaseText
-              :text="row.data.customer.name"
+              :text="row.data.customer?.name ?? row.data.customer_name ?? '-'"
               tag="span"
               class="font-medium text-heading hover:text-primary-600 flex flex-col"
             />
             <BaseText
-              :text="row.data.customer.contact_name ?? ''"
+              :text="row.data.customer?.contact_name ?? row.data.customer_email ?? ''"
               tag="span"
               class="text-xs text-subtle"
             />
@@ -206,7 +206,7 @@
         <template #cell-total="{ row }">
           <BaseFormatMoney
             :amount="row.data.total"
-            :currency="row.data.customer.currency"
+            :currency="row.data.customer?.currency ?? row.data.currency"
           />
         </template>
 
@@ -421,7 +421,7 @@ async function fetchData({
     from_date: filters.from_date || undefined,
     to_date: filters.to_date || undefined,
     orderByField: sort.fieldName || 'created_at',
-    orderBy: sort.order || 'desc',
+    orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
   }
 

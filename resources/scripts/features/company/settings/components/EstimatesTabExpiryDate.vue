@@ -69,7 +69,7 @@ async function submitForm() {
 
   // Don't pass expiry_date_days if setting is not enabled
   if (!expiryDateAutoField.value) {
-    delete data.settings.estimate_expiry_date_days
+    delete (data.settings as any).estimate_expiry_date_days
   }
 
   await companyStore.updateCompanySettings({

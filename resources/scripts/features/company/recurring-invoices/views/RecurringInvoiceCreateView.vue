@@ -82,15 +82,15 @@ recurringInvoiceStore.initFrequencies(t)
 recurringInvoiceStore.resetCurrentRecurringInvoice()
 recurringInvoiceStore.fetchRecurringInvoiceInitialSettings(isEdit.value, {
   id: route.params.id as string | undefined,
-  query: route.query as Record<string, string>,
+  query: route.query as unknown as Record<string, string>,
 })
 
 watch(
   () => recurringInvoiceStore.newRecurringInvoice.customer,
   (newVal) => {
-    if (newVal && (newVal as Record<string, unknown>).currency) {
+    if (newVal && (newVal as unknown as Record<string, unknown>).currency) {
       recurringInvoiceStore.newRecurringInvoice.currency = (
-        newVal as Record<string, unknown>
+        newVal as unknown as Record<string, unknown>
       ).currency as typeof recurringInvoiceStore.newRecurringInvoice.currency
     }
   },

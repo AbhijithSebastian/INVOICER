@@ -41,7 +41,7 @@ it('locks the customer currency once any document exists', function () {
     postJson('/api/v1/invoices', [
         'invoice_date' => '2026-01-10', 'customer_id' => $id, 'invoice_number' => 'INV-LOCK-1',
         'discount' => 0, 'discount_val' => 0, 'sub_total' => 100, 'total' => 100, 'tax' => 0,
-        'template_name' => 'invoice1', 'exchange_rate' => 2, 'currency_id' => $eur,
+        'template_name' => 'original_template', 'exchange_rate' => 2, 'currency_id' => $eur,
         'items' => [['name' => 'X', 'quantity' => 1, 'price' => 100, 'description' => '',
             'discount_type' => 'fixed', 'discount' => 0, 'discount_val' => 0, 'tax' => 0, 'total' => 100]],
     ])->assertSuccessful();
@@ -69,7 +69,7 @@ it('purges the customer’s documents, payments and allocations on delete', func
     $invoiceId = postJson('/api/v1/invoices', [
         'invoice_date' => '2026-01-10', 'customer_id' => $id, 'invoice_number' => 'INV-PURGE-1',
         'discount' => 0, 'discount_val' => 0, 'sub_total' => 100, 'total' => 100, 'tax' => 0,
-        'template_name' => 'invoice1', 'exchange_rate' => 2, 'currency_id' => $usd,
+        'template_name' => 'original_template', 'exchange_rate' => 2, 'currency_id' => $usd,
         'items' => [['name' => 'X', 'quantity' => 1, 'price' => 100, 'description' => '',
             'discount_type' => 'fixed', 'discount' => 0, 'discount_val' => 0, 'tax' => 0, 'total' => 100]],
     ])->assertSuccessful()->json('data.id');

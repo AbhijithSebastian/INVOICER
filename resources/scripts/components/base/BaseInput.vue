@@ -228,7 +228,7 @@ const revealed = ref<boolean>(false)
 
 const canReveal = computed<boolean>(() => props.type === 'password' && props.revealable)
 
-const inputType = computed<number | string>(() => (canReveal.value && revealed.value ? 'text' : props.type))
+const inputType = computed<string>(() => (canReveal.value && revealed.value ? 'text' : String(props.type)))
 
 // Addresses always read left to right; free text follows what is typed in it,
 // so an Arabic name reads right to left and an invoice number left to right

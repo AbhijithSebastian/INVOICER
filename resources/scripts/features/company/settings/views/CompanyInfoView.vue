@@ -8,7 +8,8 @@ import { useCustomFields } from '@/scripts/features/shared/custom-fields/use-cus
 import type { CustomFieldValue } from '@/scripts/types/domain/custom-field'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useCompanyStore } from '../../../../stores/company.store'
-import { useModalStore } from '../../../../stores/modal.store'
+import { useNotificationStore } from '../../../../stores/notification.store'
+import { handleApiError } from '@/scripts/utils/error-handling'
 
 interface CompanyFormData {
   name: string | null
@@ -33,10 +34,11 @@ interface FilePreview {
 
 const companyStore = useCompanyStore()
 const globalStore = useGlobalStore()
-const modalStore = useModalStore()
+const notificationStore = useNotificationStore()
 const { t } = useI18n()
 
 const isSaving = ref<boolean>(false)
+const saveError = ref<string>('')
 
 const companyForm = reactive<CompanyFormData>({
   name: companyStore.selectedCompany?.name ?? null,
@@ -44,14 +46,14 @@ const companyForm = reactive<CompanyFormData>({
   tax_id: companyStore.selectedCompany?.tax_id ?? null,
   vat_id: companyStore.selectedCompany?.vat_id ?? null,
   address: {
-    address_street_1: (companyStore.selectedCompany?.address as Record<string, string>)?.address_street_1 ?? '',
-    address_street_2: (companyStore.selectedCompany?.address as Record<string, string>)?.address_street_2 ?? '',
-    website: (companyStore.selectedCompany?.address as Record<string, string>)?.website ?? '',
-    country_id: (companyStore.selectedCompany?.address as Record<string, number | null>)?.country_id ?? null,
-    state: (companyStore.selectedCompany?.address as Record<string, string>)?.state ?? '',
-    city: (companyStore.selectedCompany?.address as Record<string, string>)?.city ?? '',
-    phone: (companyStore.selectedCompany?.address as Record<string, string>)?.phone ?? '',
-    zip: (companyStore.selectedCompany?.address as Record<string, string>)?.zip ?? '',
+    address_street_1: (companyStore.selectedCompany?.address as unknown as Record<string, string>)?.address_street_1 ?? '',
+    address_street_2: (companyStore.selectedCompany?.address as unknown as Record<string, string>)?.address_street_2 ?? '',
+    website: (companyStore.selectedCompany?.address as unknown as Record<string, string>)?.website ?? '',
+    country_id: (companyStore.selectedCompany?.address as unknown as Record<string, number | null>)?.country_id ?? null,
+    state: (companyStore.selectedCompany?.address as unknown as Record<string, string>)?.state ?? '',
+    city: (companyStore.selectedCompany?.address as unknown as Record<string, string>)?.city ?? '',
+    phone: (companyStore.selectedCompany?.address as unknown as Record<string, string>)?.phone ?? '',
+    zip: (companyStore.selectedCompany?.address as unknown as Record<string, string>)?.zip ?? '',
   },
 })
 
@@ -104,13 +106,18 @@ function onFileInputChange(
   _fileName: string,
   file: string,
   _fileCount: number,
-  fileList: { name: string }
+  fileList?: { name: string }
 ): void {
+  saveError.value = ''
+  if (!file || !fileList?.name) return
   logoFileName.value = fileList.name
   logoFileBlob.value = file
+  isCompanyLogoRemoved.value = false
 }
 
 function onFileInputRemove(): void {
+  saveError.value = ''
+  logoFileName.value = null
   logoFileBlob.value = null
   isCompanyLogoRemoved.value = true
 }
@@ -119,21 +126,22 @@ async function updateCompanyData(): Promise<void> {
   v$.value.$touch()
   if (v$.value.$invalid) return
 
+  saveError.value = ''
   isSaving.value = true
 
-  const res = await companyStore.updateCompany({
-    name: companyForm.name ?? '',
-    tax_id: companyForm.tax_id,
-    vat_id: companyForm.vat_id,
-    address: companyForm.address,
-    customFields: customFieldHolder.company.customFields,
-  })
+  try {
+    const res = await companyStore.updateCompany({
+      name: companyForm.name ?? '',
+      tax_id: companyForm.tax_id,
+      vat_id: companyForm.vat_id,
+      address: companyForm.address,
+      customFields: customFieldHolder.company.customFields,
+    })
 
-  if (res.data) {
-    if (logoFileBlob.value || isCompanyLogoRemoved.value) {
+    if (res.data && (logoFileBlob.value || isCompanyLogoRemoved.value)) {
       const logoData = new FormData()
 
-      if (logoFileBlob.value) {
+      if (logoFileBlob.value && logoFileName.value) {
         logoData.append(
           'company_logo',
           JSON.stringify({
@@ -144,13 +152,25 @@ async function updateCompanyData(): Promise<void> {
       }
       logoData.append('is_company_logo_removed', String(isCompanyLogoRemoved.value))
 
-      await companyStore.updateCompanyLogo(logoData)
+      const logoRes = await companyStore.updateCompanyLogo(logoData)
+      if (logoRes?.data && companyStore.selectedCompany) {
+        companyStore.selectedCompany = logoRes.data
+        companyForm.logo = logoRes.data.logo ?? null
+      }
+      logoFileName.value = null
       logoFileBlob.value = null
       isCompanyLogoRemoved.value = false
     }
+  } catch (err: unknown) {
+    const message = handleApiError(err).message
+    saveError.value = message
+    notificationStore.showNotification({
+      type: 'error',
+      message,
+    })
+  } finally {
+    isSaving.value = false
   }
-
-  isSaving.value = false
 }
 </script>
 
@@ -164,10 +184,14 @@ async function updateCompanyData(): Promise<void> {
         <BaseInputGroup :label="$t('settings.company_info.company_logo')">
           <BaseFileUploader
             v-model="previewLogo"
+            accept="image/png,image/jpeg,image/gif,image/webp"
             base64
             @change="onFileInputChange"
             @remove="onFileInputRemove"
           />
+          <p v-if="saveError" class="mt-2 text-xs font-medium text-danger">
+            {{ saveError }}
+          </p>
         </BaseInputGroup>
       </BaseInputGrid>
 

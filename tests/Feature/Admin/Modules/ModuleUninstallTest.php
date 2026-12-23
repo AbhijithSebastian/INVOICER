@@ -26,9 +26,9 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    File::deleteDirectory(base_path('Modules/UninstallDependent'));
-    File::deleteDirectory(base_path('Modules/UninstallRuntime'));
-    File::deleteDirectory(base_path('Modules/.backups'));
+    File::deleteDirectory(modules_path('UninstallDependent'));
+    File::deleteDirectory(modules_path('UninstallRuntime'));
+    File::deleteDirectory(modules_path('.backups'));
     Schema::dropIfExists('uninstall_runtime_trace');
 });
 
@@ -46,7 +46,7 @@ it('removes a real runtime while preserving code-only uninstall data and migrati
         ->assertOk()
         ->assertJsonPath('success', true);
 
-    expect(base_path('Modules/UninstallRuntime'))->not->toBeDirectory()
+    expect(modules_path('UninstallRuntime'))->not->toBeDirectory()
         ->and(DB::table('migrations')->where('migration', $migration)->exists())->toBeTrue()
         ->and(DB::table('company_settings')->where('option', 'module.uninstall-runtime.enabled')->exists())->toBeTrue();
 });
@@ -99,8 +99,8 @@ it('requires an exact module name before destructive uninstall', function () {
 
 it('blocks uninstall when an installed module depends on it', function () {
     $module = installedModuleForUninstall();
-    File::ensureDirectoryExists(base_path('Modules/UninstallDependent'));
-    File::put(base_path('Modules/UninstallDependent/module.json'), json_encode([
+    File::ensureDirectoryExists(modules_path('UninstallDependent'));
+    File::put(modules_path('UninstallDependent/module.json'), json_encode([
         'slug' => 'uninstall-dependent',
         'module_dependencies' => ['uninstall-probe' => '^1.0.0'],
     ], JSON_THROW_ON_ERROR));
@@ -193,7 +193,7 @@ it('cleans data before resetting all migrations and removes all module settings'
         ->and(DB::table('migrations')->where('migration', 'like', '%uninstall_runtime%')->exists())->toBeFalse()
         ->and(DB::table('company_settings')->where('option', 'like', 'module.uninstall-runtime.%')->exists())->toBeFalse()
         ->and(DB::table('company_settings')->where('option', 'module.unrelated-module.enabled')->value('value'))->toBe('keep')
-        ->and(base_path('Modules/UninstallRuntime'))->not->toBeDirectory();
+        ->and(modules_path('UninstallRuntime'))->not->toBeDirectory();
 });
 
 it('restores a failed cleanup runtime and allows a retry', function () {
@@ -208,7 +208,7 @@ it('restores a failed cleanup runtime and allows a retry', function () {
     ])->assertUnprocessable()->assertJsonPath('error', 'uninstall_failed');
 
     $module->refresh();
-    expect(base_path('Modules/UninstallRuntime'))->toBeDirectory()
+    expect(modules_path('UninstallRuntime'))->toBeDirectory()
         ->and($module->installed)->toBeTrue()
         ->and($module->enabled)->toBeFalse()
         ->and($module->state)->toBe('failed');
@@ -233,7 +233,7 @@ it('restores a failed migration reset runtime and allows a retry', function () {
     ])->assertUnprocessable()->assertJsonPath('error', 'uninstall_failed');
 
     $module->refresh();
-    expect(base_path('Modules/UninstallRuntime'))->toBeDirectory()
+    expect(modules_path('UninstallRuntime'))->toBeDirectory()
         ->and($module->installed)->toBeTrue()
         ->and($module->enabled)->toBeFalse()
         ->and($module->state)->toBe('failed');
@@ -264,7 +264,7 @@ function installedModuleForUninstall(): Module
 
 function runtimeFixture(int $schemaVersion, ?string $cleanupClass = null): Module
 {
-    $path = base_path('Modules/UninstallRuntime');
+    $path = modules_path('UninstallRuntime');
     File::ensureDirectoryExists($path.'/app/Providers');
     File::ensureDirectoryExists($path.'/database/migrations');
 

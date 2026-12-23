@@ -100,6 +100,52 @@
       :content-loading="isLoading"
       @preview="setNextInvoiceDate"
     />
+
+    <div class="col-span-2">
+      <BaseInputGroup
+        :label="$t('document_form.signatory')"
+        :content-loading="isLoading"
+        :help-text="$t('document_form.signatory_help')"
+      >
+        <select
+          v-model="recurringInvoiceStore.newRecurringInvoice.signatory_id"
+          :aria-label="$t('document_form.signatory')"
+          class="w-full rounded-lg border border-line-default bg-surface px-3 py-2 text-sm text-heading focus:outline-none"
+          :disabled="isLoading"
+          @change="onSignatoryChange"
+        >
+          <option :value="null">{{ $t('document_form.signatory_default') }}</option>
+          <option
+            v-for="item in recurringInvoiceStore.signatories"
+            :key="item.id"
+            :value="item.id"
+          >
+            {{ item.name }}{{ item.designation ? ' / ' + item.designation : '' }}{{ item.enabled ? '' : ' ' + $t('document_form.inactive_suffix') }}
+          </option>
+        </select>
+      </BaseInputGroup>
+
+      <div class="flex flex-wrap items-center gap-4 mt-2">
+        <label class="inline-flex items-center gap-2 rounded-md border border-line-default bg-surface p-2 cursor-pointer">
+          <input
+            type="checkbox"
+            class="h-4 w-4"
+            :checked="effectiveShowSignature"
+            @change="recurringInvoiceStore.newRecurringInvoice.show_signature = ($event.target as HTMLInputElement).checked"
+          >
+          <span class="text-sm text-body">{{ $t('document_form.show_signature') }}</span>
+        </label>
+        <label class="inline-flex items-center gap-2 rounded-md border border-line-default bg-surface p-2 cursor-pointer">
+          <input
+            type="checkbox"
+            class="h-4 w-4"
+            :checked="effectiveShowSeal"
+            @change="recurringInvoiceStore.newRecurringInvoice.show_seal = ($event.target as HTMLInputElement).checked"
+          >
+          <span class="text-sm text-body">{{ $t('document_form.show_seal') }}</span>
+        </label>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -143,6 +189,44 @@ const isCompleted = computed(
   () => recurringInvoiceStore.newRecurringInvoice.status === 'COMPLETED',
 )
 
+const selectedSignatory = computed(() => {
+  const id = recurringInvoiceStore.newRecurringInvoice.signatory_id
+  if (id) {
+    return recurringInvoiceStore.signatories.find((item) => item.id === id) ?? null
+  }
+  return recurringInvoiceStore.signatories.find((item) => item.enabled) ?? null
+})
+
+const effectiveShowSignature = computed<boolean>({
+  get: () => recurringInvoiceStore.newRecurringInvoice.show_signature ?? selectedSignatory.value?.show_signature ?? true,
+  set: (value: boolean) => { recurringInvoiceStore.newRecurringInvoice.show_signature = value },
+})
+
+const effectiveShowSeal = computed<boolean>({
+  get: () => recurringInvoiceStore.newRecurringInvoice.show_seal ?? selectedSignatory.value?.show_seal ?? false,
+  set: (value: boolean) => { recurringInvoiceStore.newRecurringInvoice.show_seal = value },
+})
+
+watch(selectedSignatory, (signatory) => {
+  if (!signatory) return
+  if (recurringInvoiceStore.newRecurringInvoice.show_signature === null || recurringInvoiceStore.newRecurringInvoice.show_signature === undefined) {
+    recurringInvoiceStore.newRecurringInvoice.show_signature = signatory.show_signature
+  }
+  if (recurringInvoiceStore.newRecurringInvoice.show_seal === null || recurringInvoiceStore.newRecurringInvoice.show_seal === undefined) {
+    recurringInvoiceStore.newRecurringInvoice.show_seal = signatory.show_seal
+  }
+}, { immediate: true })
+
+function onSignatoryChange(): void {
+  if (recurringInvoiceStore.newRecurringInvoice.signatory_id === '') {
+    recurringInvoiceStore.newRecurringInvoice.signatory_id = null
+  }
+  const signatory = selectedSignatory.value
+  if (!signatory) return
+  recurringInvoiceStore.newRecurringInvoice.show_signature = signatory.show_signature
+  recurringInvoiceStore.newRecurringInvoice.show_seal = signatory.show_seal
+}
+
 /**
  * The schedule as it was loaded. An edited schedule keeps its stored next
  * invoice date until its frequency or start date changes.
@@ -164,6 +248,10 @@ watch(
 
 function setNextInvoiceDate(preview: RecurrencePreview | null): void {
   const current = recurringInvoiceStore.newRecurringInvoice
+  const matched = recurringInvoiceStore.frequencies.find((f) => f.value === current.frequency)
+  if (matched || current.frequency) {
+    current.regularity = matched?.label ?? current.frequency
+  }
   const unchanged =
     loaded !== null &&
     loaded.frequency === current.frequency &&

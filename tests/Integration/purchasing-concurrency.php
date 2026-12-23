@@ -26,7 +26,7 @@ if (! in_array($config['host'], ['purchasing-test-mysql', 'purchasing-test-postg
 }
 Artisan::call('migrate:fresh', ['--force' => true]);
 Artisan::call('db:seed', ['--class' => DatabaseSeeder::class, '--force' => true]);
-$user = User::where('email', 'admin@invoiceshelf.com')->firstOrFail();
+$user = User::where('email', 'admin@invoicer.com')->firstOrFail();
 $company = $user->companies()->firstOrFail();
 $currency = (int) Currency::where('code', 'USD')->value('id');
 CompanySetting::setSettings(['currency' => $currency], $company->id);

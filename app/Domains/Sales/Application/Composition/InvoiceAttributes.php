@@ -7,7 +7,6 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Sales\Models\Invoice;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
-use Illuminate\Support\Arr;
 
 /**
  * The stored attributes of an invoice, built from what the invoice form
@@ -45,7 +44,9 @@ final class InvoiceAttributes
             $perItemDiscount
         );
 
-        return array_merge(Arr::except($input, ['items', 'taxes', 'customFields']), [
+        $cleaned = DocumentAttributeHelpers::cleanInput($input);
+
+        return array_merge($cleaned, [
             'creator_id' => $creatorId,
             'type' => Invoice::TYPE_INVOICE,
             'related_invoice_id' => null,
@@ -67,7 +68,11 @@ final class InvoiceAttributes
             'base_sub_total' => MoneyConversion::toBaseMinor($sums['sub_total'], $rate),
             'base_tax' => MoneyConversion::toBaseMinor($sums['tax'], $rate),
             'base_due_amount' => MoneyConversion::toBaseMinor($sums['total'], $rate),
-            'currency_id' => Customer::find($input['customer_id'] ?? null)->currency_id,
+            'currency_id' => DocumentAttributeHelpers::resolveCurrencyId(
+                $cleaned['customer_id'] ?? null,
+                $input['currency_id'] ?? null,
+                $companyId,
+            ),
         ]);
     }
 }

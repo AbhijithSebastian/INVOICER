@@ -40,7 +40,7 @@ interface CustomFieldHolder {
 
 interface UseCustomFieldsOptions {
   /** The store holding the record being edited. */
-  store: Record<string, any>
+  store: any
   /** Which property of that store holds it, e.g. `newInvoice`. */
   storeProp: string
   /** Model the definitions are attached to; the endpoint reads it as `model_type`. */

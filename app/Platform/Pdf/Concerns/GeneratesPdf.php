@@ -190,9 +190,9 @@ trait GeneratesPdf
     public function getFieldsArray()
     {
         $customer = $this->customer;
-        $shipping_address = $customer->shippingAddress ?? new Address;
-        $billing_address = $customer->billingAddress ?? new Address;
-        $company_address = $this->company->address ?? new Address;
+        $shipping_address = $customer?->shippingAddress ?? new Address;
+        $billing_address = $customer?->billingAddress ?? new Address;
+        $company_address = $this->company?->address ?? new Address;
 
         // Token suffix => the address attribute answering it. Shared by all
         // three address blocks; the name line is asked of the customer's only.
@@ -209,32 +209,37 @@ trait GeneratesPdf
         $fields = [];
 
         foreach (['SHIPPING' => $shipping_address, 'BILLING' => $billing_address] as $prefix => $address) {
-            $fields['{'.$prefix.'_ADDRESS_NAME}'] = $address->name;
+            $fields['{'.$prefix.'_ADDRESS_NAME}'] = $address->name ?: ($prefix === 'BILLING' ? ($this->customer_name ?? '') : '');
 
             foreach ($address_tokens as $token => $attribute) {
                 $fields['{'.$prefix.'_'.$token.'}'] = $address->{$attribute};
             }
         }
 
-        $fields['{COMPANY_NAME}'] = $this->company->name;
+        if (! $customer && filled($this->customer_billing_address ?? null)) {
+            $fields['{BILLING_ADDRESS_STREET_1}'] = $this->customer_billing_address;
+        }
+
+        $fields['{COMPANY_NAME}'] = $this->company?->name;
 
         foreach ($address_tokens as $token => $attribute) {
             $fields['{COMPANY_'.$token.'}'] = $company_address->{$attribute};
         }
 
-        $fields['{COMPANY_VAT}'] = $this->company->vat_id;
-        $fields['{COMPANY_TAX}'] = $this->company->tax_id;
-        $fields['{CONTACT_DISPLAY_NAME}'] = $customer->name;
-        $fields['{PRIMARY_CONTACT_NAME}'] = $customer->contact_name;
-        $fields['{CONTACT_EMAIL}'] = $customer->email;
-        $fields['{CONTACT_PHONE}'] = $customer->phone;
-        $fields['{CONTACT_WEBSITE}'] = $customer->website;
+        $fields['{COMPANY_VAT}'] = $this->company?->vat_id;
+        $fields['{COMPANY_TAX}'] = $this->company?->tax_id;
+        $fields['{CONTACT_DISPLAY_NAME}'] = $customer?->name ?? ($this->customer_name ?? '');
+        $fields['{PRIMARY_CONTACT_NAME}'] = $customer?->contact_name ?? ($this->customer_name ?? '');
+        $fields['{CONTACT_EMAIL}'] = $customer?->email ?? ($this->customer_email ?? '');
+        $fields['{CONTACT_PHONE}'] = $customer?->phone ?? ($this->customer_phone ?? '');
+        $fields['{CONTACT_WEBSITE}'] = $customer?->website ?? '';
 
         // The tax id token carries its own label, so a template printing it
         // does not have to translate one.
-        $fields['{CONTACT_TAX_ID}'] = __('pdf_tax_id').': '.$customer->tax_id;
+        $taxId = $this->customer_tax_id ?? $customer?->tax_id ?? '';
+        $fields['{CONTACT_TAX_ID}'] = filled($taxId) ? __('pdf_tax_id').': '.$taxId : '';
 
-        foreach ([$this->fields, $customer->fields] as $answers) {
+        foreach ([$this->fields ?? [], $customer?->fields ?? []] as $answers) {
             foreach ($answers as $answer) {
                 $fields['{'.$answer->customField->slug.'}'] = $answer->defaultAnswer;
             }

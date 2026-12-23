@@ -13,6 +13,7 @@ use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Receivables\Models\Transaction;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
 use App\Domains\Sales\Contracts\InvoicePdfDataProvider;
+use App\Domains\Sales\Models\Concerns\HasSectionExtraFields;
 use App\Domains\Taxation\Models\Tax;
 use App\Platform\Mail\Models\EmailLog;
 use App\Platform\Pdf\Concerns\GeneratesPdf;
@@ -55,6 +56,7 @@ class Invoice extends Model implements HasMedia
     use GeneratesPdf;
     use HasCustomFields;
     use HasFactory;
+    use HasSectionExtraFields;
     use InteractsWithMedia;
 
     /**
@@ -157,6 +159,10 @@ class Invoice extends Model implements HasMedia
             'discount_val' => 'integer',
             'exchange_rate' => 'float',
             'reminders_paused' => 'boolean',
+            'is_walk_in' => 'boolean',
+            'show_signature' => 'boolean',
+            'show_seal' => 'boolean',
+            'section_extra_fields' => 'array',
         ];
     }
 
@@ -497,12 +503,14 @@ class Invoice extends Model implements HasMedia
         $terms = explode(' ', $search);
 
         foreach ($terms as $term) {
-            $query->whereHas('customer', function ($contact) use ($term) {
-                $needle = '%'.$term.'%';
+            $needle = '%'.$term.'%';
 
-                $contact->where('name', 'LIKE', $needle)
-                    ->orWhere('contact_name', 'LIKE', $needle)
-                    ->orWhere('company_name', 'LIKE', $needle);
+            $query->where(function ($sub) use ($needle) {
+                $sub->whereHas('customer', function ($contact) use ($needle) {
+                    $contact->where('name', 'LIKE', $needle)
+                        ->orWhere('contact_name', 'LIKE', $needle)
+                        ->orWhere('company_name', 'LIKE', $needle);
+                })->orWhere($this->qualifyColumn('customer_name'), 'LIKE', $needle);
             });
         }
     }
@@ -695,8 +703,12 @@ class Invoice extends Model implements HasMedia
      */
     public function getCustomerShippingAddress(): string|false
     {
+        if (! $this->customer) {
+            return false;
+        }
+
         return $this->addressBlock(
-            $this->customer && (! $this->customer->shippingAddress()->exists()),
+            ! $this->customer->shippingAddress()->exists(),
             'invoice_shipping_address_format'
         );
     }
@@ -707,8 +719,20 @@ class Invoice extends Model implements HasMedia
      */
     public function getCustomerBillingAddress(): string|false
     {
+        if (! $this->customer) {
+            $lines = array_filter([
+                $this->customer_name ? e($this->customer_name) : null,
+                $this->customer_billing_address ? nl2br(e($this->customer_billing_address)) : null,
+                $this->customer_email ? e($this->customer_email) : null,
+                $this->customer_phone ? e($this->customer_phone) : null,
+                $this->customer_tax_id ? e(__('pdf_tax_id').': '.$this->customer_tax_id) : null,
+            ]);
+
+            return $lines !== [] ? implode('<br />', $lines) : false;
+        }
+
         return $this->addressBlock(
-            $this->customer && (! $this->customer->billingAddress()->exists()),
+            ! $this->customer->billingAddress()->exists(),
             'invoice_billing_address_format'
         );
     }

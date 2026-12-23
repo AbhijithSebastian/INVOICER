@@ -422,20 +422,18 @@
         <table width="100%">
             <tr>
                 <td width="60%" class="header-section-left">
-                    @if ($logo)
-                        <img class="header-logo" style="height:50px" src="{{ \App\Platform\Pdf\Rendering\ImageUtils::toBase64Src($logo) }}" alt="Company Logo">
-                    @elseif ($invoice->customer->company)
-                        <h1 class="header-logo" style="padding-top: 0px;">
-                            {{ $invoice->customer->company->name }}
-                        </h1>
-                    @endif
+                    @include('app.pdf.partials.company-brand', ['tag' => 'h1', 'nameStyle' => 'padding-top: 0px;'])
                 </td>
 
                 <td width="40%" class="header-section-right invoice-details-container">
-                    <h1>@lang($invoice->isCreditNote() ? 'pdf_credit_note_label' : 'pdf_invoice_label')</h1>
+                    <h1>{{ filled($invoice->document_label) ? $invoice->document_label : __($invoice->isCreditNote() ? 'pdf_credit_note_label' : 'pdf_invoice_label') }}</h1>
                     <h4>{{ $invoice->invoice_number }}</h4>
+                    @if(filled($invoice->po_number) || filled($invoice->reference_number))
+                        <h4>PO / Ref: {{ $invoice->po_number ?: $invoice->reference_number }}</h4>
+                    @endif
                     <h4>{{ $invoice->formattedInvoiceDate }}</h4>
                     @include('app.pdf.partials.document-custom-fields-stacked', ['document' => $invoice])
+                    @include('app.pdf.partials.section-extra-fields', ['document' => $invoice, 'section' => 'header_meta', 'mode' => 'stacked', 'tag' => 'h4'])
                 </td>
             </tr>
         </table>
@@ -449,6 +447,9 @@
         <div class="address-container">
             <div class="company-address-container company-address">
                 {!! $company_address !!}
+                @if(filled($invoice->sender_pan_cin))
+                    <div>PAN / CIN: {{ $invoice->sender_pan_cin }}</div>
+                @endif
             </div>
 
             @if ($shipping_address !== '<br />')
@@ -466,10 +467,16 @@
                     <b>@lang('pdf_bill_to')</b> <br>
                     {!! $billing_address !!}
                 @endif
+                @if ($invoice->customer && filled($invoice->customer_tax_id))
+                    <div>GSTIN: {{ $invoice->customer_tax_id }}</div>
+                @endif
+                @include('app.pdf.partials.section-extra-fields', ['document' => $invoice, 'section' => 'customer_details', 'mode' => 'lines'])
             </div>
 
             <div style="clear: both;"></div>
         </div>
+
+        @include('app.pdf.partials.payment-regulatory', ['document' => $invoice])
 
         <div class="items-table-wrapper">
             @include('app.pdf.invoice.partials.table')
@@ -483,11 +490,21 @@
 
                 {!! $notes !!}
             @endif
+            @if (filled($invoice->validity_note))
+                <div style="margin-top: 6px;">Validity / Payment Note: {{ $invoice->validity_note }}</div>
+            @endif
+            @include('app.pdf.partials.section-extra-fields', ['document' => $invoice, 'section' => 'terms_footer', 'mode' => 'lines'])
 
             @include('app.pdf.partials.payment-link')
         </div>
 
         @include('app.pdf.partials.signatory')
+
+        @if(filled($invoice->footer_registration))
+            <div style="margin: 16px 30px 0 30px; font-size: 10px; color: #595959; border-top: 1px solid #e5e7eb; padding-top: 6px;">
+                {{ $invoice->footer_registration }}
+            </div>
+        @endif
     </div>
 </body>
 

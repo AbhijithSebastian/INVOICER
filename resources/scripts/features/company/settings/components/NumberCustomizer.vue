@@ -155,7 +155,7 @@ async function setInitialFields(): Promise<void> {
 
   isLoadingPlaceholders.value = true
 
-  const res = await globalStore.fetchPlaceholders(data as { key: string })
+  const res = await globalStore.fetchPlaceholders(data as unknown as { key: string })
 
   res.placeholders.forEach((placeholder) => {
     const found = allFields.value.find((field) => field.name === placeholder.name)
@@ -254,7 +254,7 @@ async function getNextNumber(): Promise<void> {
   isFetchingNextNumber.value = false
 
   if (res.data) {
-    nextNumber.value = (res.data as Record<string, string>).nextNumber
+    nextNumber.value = (res.data as unknown as Record<string, string>).nextNumber
   }
 }
 

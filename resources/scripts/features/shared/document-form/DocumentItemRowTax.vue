@@ -86,7 +86,7 @@ import type { DocumentFormData, DocumentTax } from './use-document-calculations'
 import { calcTaxAmount } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown>
+  store: any
   storeProp: string
   itemIndex: number
   index: number

@@ -5,7 +5,7 @@ import type { Currency } from './currency'
 import type { Tax } from './tax'
 import type { Invoice, InvoiceItem } from './invoice'
 import type { CustomFieldValue } from './custom-field'
-import type { DiscountType } from './invoice'
+import type { DiscountType, SectionExtraFieldsMap } from './invoice'
 
 export enum RecurringInvoiceStatus {
   ACTIVE = 'ACTIVE',
@@ -29,7 +29,27 @@ export interface RecurringInvoice {
   send_automatically: boolean
   notify_creator: boolean
   last_error: string | null
-  customer_id: number
+  customer_id: number | null
+  is_walk_in?: boolean
+  customer_name?: string | null
+  customer_email?: string | null
+  customer_phone?: string | null
+  customer_billing_address?: string | null
+  customer_tax_id?: string | null
+  payment_method?: string | null
+  payment_terms?: string | null
+  regularity?: string | null
+  sender_pan_cin?: string | null
+  document_label?: string | null
+  po_number?: string | null
+  reference_number?: string | null
+  upi_id?: string | null
+  amount_in_words?: string | null
+  signatory_name?: string | null
+  signatory_designation?: string | null
+  validity_note?: string | null
+  footer_registration?: string | null
+  section_extra_fields?: SectionExtraFieldsMap | null
   company_id: number
   creator_id: number
   status: RecurringInvoiceStatus
@@ -51,6 +71,9 @@ export interface RecurringInvoice {
   tax: number
   due_amount: number
   template_name: string | null
+  signatory_id: string | null
+  show_signature: boolean | null
+  show_seal: boolean | null
   sales_tax_type: string | null
   sales_tax_address_type: string | null
   fields?: CustomFieldValue[]
@@ -66,13 +89,36 @@ export interface RecurringInvoice {
 export interface CreateRecurringInvoicePayload {
   starts_at: string
   frequency: string
-  customer_id: number
+  customer_id: number | null
+  is_walk_in?: boolean
+  customer_name?: string | null
+  customer_email?: string | null
+  customer_phone?: string | null
+  customer_billing_address?: string | null
+  customer_tax_id?: string | null
+  payment_method?: string | null
+  payment_terms?: string | null
+  regularity?: string | null
+  sender_pan_cin?: string | null
+  document_label?: string | null
+  po_number?: string | null
+  reference_number?: string | null
+  upi_id?: string | null
+  amount_in_words?: string | null
+  signatory_name?: string | null
+  signatory_designation?: string | null
+  validity_note?: string | null
+  footer_registration?: string | null
+  section_extra_fields?: SectionExtraFieldsMap | null
   send_automatically?: boolean
   notify_creator?: boolean
   limit_by?: RecurringInvoiceLimitBy
   limit_count?: number | null
   limit_date?: string | null
   template_name?: string | null
+  signatory_id?: string | null
+  show_signature?: boolean | null
+  show_seal?: boolean | null
   notes?: string | null
   discount_type?: DiscountType
   discount?: number

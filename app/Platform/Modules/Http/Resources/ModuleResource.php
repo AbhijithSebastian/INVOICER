@@ -120,7 +120,8 @@ class ModuleResource extends JsonResource
             return false;
         }
 
-        $path = base_path('Modules/'.$installedModule->name.'/module.json');
+        $modulesRoot = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\');
+        $path = $modulesRoot.'/'.$installedModule->name.'/module.json';
         $metadata = File::isFile($path) ? json_decode((string) File::get($path), true) : null;
         $uninstall = is_array($metadata) ? ($metadata['uninstall'] ?? null) : null;
         $cleanup = is_array($uninstall) ? ($uninstall['data_cleanup'] ?? null) : null;

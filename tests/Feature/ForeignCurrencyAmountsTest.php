@@ -113,7 +113,7 @@ function foreignCurrencyInvoicePayload(Customer $customer): array
         'invoice_date' => '2026-09-22',
         'due_date' => '2026-09-29',
         'invoice_number' => 'INV-798-001',
-        'template_name' => 'invoice1',
+        'template_name' => 'original_template',
     ]);
 }
 

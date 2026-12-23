@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\V1\Admin;
+namespace App\Domains\Sales\Http\Controllers\Company;
 
 use App\Platform\Http\Controller;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
@@ -13,6 +13,23 @@ use Illuminate\Support\Str;
 class CustomTemplateController extends Controller
 {
     private const BUILT_IN = ['invoice1', 'invoice2', 'invoice3'];
+
+    private const DEFAULT_TEMPLATE = 'original_template';
+
+    private const RESERVED = ['invoice1', 'invoice2', 'invoice3', 'original_template'];
+
+    /**
+     * CSS at-rules that are harmless in a plain HTML template. Every other
+     * `@name` token is treated as a Blade directive and rejected.
+     *
+     * @var list<string>
+     */
+    private const SAFE_CSS_AT_RULES = [
+        'media', 'import', 'font-face', 'keyframes', '-webkit-keyframes', '-moz-keyframes',
+        'supports', 'page', 'charset', 'layer', 'container', 'property', 'namespace',
+        'scope', 'starting-style', 'counter-style', 'font-feature-values', 'viewport',
+        'color-profile', 'document', 'position-try', 'font-palette-values',
+    ];
 
     private function viewDir(): string
     {
@@ -33,31 +50,22 @@ class CustomTemplateController extends Controller
     {
         $this->authorizeOwner($request);
 
-        $names = [];
-
-        foreach (self::BUILT_IN as $builtIn) {
-            if (File::exists($this->viewDir().'/'.$builtIn.'.blade.php')) {
-                $names[$builtIn] = true;
-            }
-        }
-
-        foreach (Storage::disk('pdf_templates')->files($this->diskDir()) as $file) {
-            if (Str::endsWith($file, '.blade.php')) {
-                $names[Str::before(basename($file), '.blade.php')] = true;
-            }
-        }
+        $names = array_values(array_unique(
+            array_column(PdfTemplateUtils::getFormattedTemplates('invoice', ''), 'name')
+        ));
 
         $templates = [];
 
-        foreach (array_keys($names) as $name) {
+        foreach ($names as $name) {
             $templates[] = [
                 'name' => $name,
                 'label' => Str::of($name)->replace(['_', '-'], ' ')->title()->toString(),
                 'is_built_in' => in_array($name, self::BUILT_IN, true),
+                'is_default' => $name === self::DEFAULT_TEMPLATE,
             ];
         }
 
-        usort($templates, fn ($a, $b) => ($b['is_built_in'] <=> $a['is_built_in']) ?: strcmp($a['name'], $b['name']));
+        usort($templates, fn ($a, $b) => ($b['is_default'] <=> $a['is_default']) ?: ($b['is_built_in'] <=> $a['is_built_in']) ?: strcmp($a['name'], $b['name']));
 
         return response()->json([
             'templates' => $templates,
@@ -75,18 +83,25 @@ class CustomTemplateController extends Controller
         ]);
 
         $slug = Str::slug($validated['template_name'], '_');
-        if ($slug === '' || in_array($slug, self::BUILT_IN, true)) {
+
+        if ($slug === '' || in_array($slug, self::RESERVED, true)) {
             return response()->json([
                 'message' => 'Invalid or reserved template name.',
             ], 422);
         }
 
         $raw = File::get($validated['html_file']->getRealPath());
-        $sanitized = preg_replace('/<\?(?:php|=)?|\?>/i', '', $raw) ?? '';
+        $error = $this->templateMarkupError($raw);
+
+        if ($error !== null) {
+            return response()->json([
+                'message' => $error,
+            ], 422);
+        }
 
         Storage::disk('pdf_templates')->put(
             $this->diskDir().'/'.$slug.'.blade.php',
-            $sanitized
+            $raw
         );
 
         return response()->json([
@@ -94,6 +109,7 @@ class CustomTemplateController extends Controller
                 'name' => $slug,
                 'label' => Str::of($slug)->replace('_', ' ')->title()->toString(),
                 'is_built_in' => false,
+                'is_default' => false,
             ],
         ], 201);
     }
@@ -110,9 +126,9 @@ class CustomTemplateController extends Controller
             ], 422);
         }
 
-        if (in_array($safeName, self::BUILT_IN, true)) {
+        if (in_array($safeName, self::RESERVED, true)) {
             return response()->json([
-                'message' => 'Built-in templates cannot be deleted.',
+                'message' => 'Built-in or reserved templates cannot be deleted.',
             ], 422);
         }
 
@@ -127,5 +143,26 @@ class CustomTemplateController extends Controller
         return response()->json([
             'message' => 'Template not found.',
         ], 404);
+    }
+
+    private function templateMarkupError(string $html): ?string
+    {
+        if (preg_match('/<\?(?:php|=)?|\?>/i', $html) === 1) {
+            return 'Template HTML must not contain PHP tags.';
+        }
+
+        if (preg_match('/\{\{|\{!!|!!\}|\}\}/', $html) === 1) {
+            return 'Template HTML must not contain Blade expressions.';
+        }
+
+        if (preg_match_all('/(?<![A-Za-z0-9._%+-])@([A-Za-z_-][A-Za-z0-9_-]*)/', $html, $matches) > 0) {
+            foreach ($matches[1] as $directive) {
+                if (! in_array(strtolower($directive), self::SAFE_CSS_AT_RULES, true)) {
+                    return 'Template HTML must not contain Blade directives.';
+                }
+            }
+        }
+
+        return null;
     }
 }

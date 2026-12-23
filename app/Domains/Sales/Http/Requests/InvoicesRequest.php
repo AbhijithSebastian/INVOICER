@@ -2,7 +2,6 @@
 
 namespace App\Domains\Sales\Http\Requests;
 
-use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Domains\Sales\Application\Composition\InvoiceAttributes;
@@ -23,6 +22,7 @@ use Illuminate\Validation\Validator;
 class InvoicesRequest extends FormRequest
 {
     use Concerns\ValidatesDocumentTaxPlaceholders;
+    use Concerns\ValidatesExtendedDocumentFields;
     use ValidatesCustomFields;
 
     /**
@@ -41,7 +41,7 @@ class InvoicesRequest extends FormRequest
         return [
             'invoice_date' => 'required',
             'due_date' => 'nullable',
-            'customer_id' => ['required', new BelongsToCompany('customers', $this->header('company'))],
+            'customer_id' => ['nullable', 'integer', Rule::requiredIf(fn () => $this->customerIdRequired()), new BelongsToCompany('customers', $this->header('company'))],
             'invoice_number' => ['required', $this->uniqueNumber()],
             'exchange_rate' => $this->foreignCurrency() ? 'required' : 'nullable',
             'discount' => 'numeric|required',
@@ -50,6 +50,7 @@ class InvoicesRequest extends FormRequest
             'total' => 'numeric|max:999999999999|required',
             'tax' => 'required',
             'template_name' => ['required', new PdfTemplateExists('invoice')],
+            ...$this->extendedDocumentRules(),
             'payment_link' => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'items' => 'required|array',
             'items.*' => 'required|max:255',
@@ -103,13 +104,6 @@ class InvoicesRequest extends FormRequest
      */
     private function foreignCurrency(): bool
     {
-        $homeCurrency = CompanySetting::getSetting('currency', $this->header('company'));
-        $billed = Customer::find($this->customer_id);
-
-        if (! $homeCurrency || ! $billed) {
-            return false;
-        }
-
-        return (string) $billed->currency_id !== $homeCurrency;
+        return $this->isForeignCurrencySubmission();
     }
 }

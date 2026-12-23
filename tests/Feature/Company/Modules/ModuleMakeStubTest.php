@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\File;
  */
 beforeEach(function () {
     $this->scaffoldModule = 'ScaffoldProbe';
-    $this->scaffoldPath = base_path('Modules/'.$this->scaffoldModule);
+    $this->scaffoldPath = modules_path($this->scaffoldModule);
 
     // Make sure no leftover from a previous crashed test.
     if (File::isDirectory($this->scaffoldPath)) {

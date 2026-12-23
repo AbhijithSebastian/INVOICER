@@ -7,6 +7,7 @@ use App\Domains\Accounts\Http\Resources\UserResource;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
+use App\Domains\Sales\Http\Resources\Concerns\ExtendedDocumentResourceFields;
 use App\Domains\Taxation\Http\Resources\TaxResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -37,6 +38,8 @@ use Illuminate\Support\Collection;
  */
 class InvoiceResource extends JsonResource
 {
+    use ExtendedDocumentResourceFields;
+
     /**
      * @param  Request  $request
      */
@@ -70,6 +73,9 @@ class InvoiceResource extends JsonResource
             'viewed' => $invoice->viewed,
             'unique_hash' => $invoice->unique_hash,
             'template_name' => $invoice->template_name,
+            'signatory_id' => $invoice->signatory_id,
+            'show_signature' => $invoice->show_signature,
+            'show_seal' => $invoice->show_seal,
             'customer_id' => $invoice->customer_id,
             'recurring_invoice_id' => $invoice->recurring_invoice_id,
             'sequence_number' => $invoice->sequence_number,
@@ -91,6 +97,7 @@ class InvoiceResource extends JsonResource
             'sales_tax_type' => $invoice->sales_tax_type,
             'sales_tax_address_type' => $invoice->sales_tax_address_type,
             'overdue' => $invoice->overdue,
+            ...$this->extendedDocumentFields($invoice),
 
             // Just enough of each reversing document for the UI to flag the
             // invoice as cancelled and link through to the storno. Suppressed

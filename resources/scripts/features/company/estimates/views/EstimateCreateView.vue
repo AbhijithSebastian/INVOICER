@@ -89,33 +89,75 @@
 
         <!-- Estimate Footer Section -->
         <div
-          class="block mt-10 estimate-foot lg:flex lg:justify-between lg:items-start"
+          class="grid grid-cols-1 gap-6 mt-8 estimate-foot lg:grid-cols-12 lg:gap-7 lg:items-start"
         >
-          <div class="relative w-full lg:w-1/2">
-            <!-- Estimate Custom Notes -->
-            <DocumentNotes
-              :store="estimateStore"
-              store-prop="newEstimate"
-              :fields="estimateNoteFieldList"
-              type="Estimate"
-            />
+          <div class="relative w-full lg:col-span-7 flex flex-col gap-6">
+            <!-- Section: Terms & Conditions / Footer -->
+            <div class="p-4 border glass rounded-xl md:p-6">
+              <div class="pb-2.5 mb-4 border-b border-line-light text-xs font-semibold uppercase tracking-wide text-muted">
+                Terms &amp; Conditions / Footer
+              </div>
+
+              <!-- Estimate Custom Notes -->
+              <DocumentNotes
+                :store="estimateStore"
+                store-prop="newEstimate"
+                :fields="estimateNoteFieldList"
+                type="Estimate"
+              />
+
+              <div class="grid grid-cols-1 gap-4 mt-4 md:grid-cols-2">
+                <BaseInputGroup
+                  label="Validity / Payment Note (Optional)"
+                  :content-loading="isLoadingContent"
+                >
+                  <BaseInput
+                    v-model="estimateStore.newEstimate.validity_note"
+                    placeholder="e.g. Valid for 30 days"
+                    :content-loading="isLoadingContent"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup
+                  label="Footer Registration / GSTIN (Optional)"
+                  :content-loading="isLoadingContent"
+                >
+                  <BaseInput
+                    v-model="estimateStore.newEstimate.footer_registration"
+                    placeholder="e.g. Reg. No. / GSTIN"
+                    :content-loading="isLoadingContent"
+                  />
+                </BaseInputGroup>
+              </div>
+
+              <SectionExtraFields
+                :store="estimateStore"
+                store-prop="newEstimate"
+                section="terms_footer"
+                :is-loading="isLoadingContent"
+              />
+            </div>
 
             <!-- Estimate Template Button -->
-            <TemplateSelectButton
-              :store="estimateStore"
-              store-prop="newEstimate"
-              :is-mark-as-default="isMarkAsDefault"
-            />
-            <SelectTemplateModal />
+            <div>
+              <TemplateSelectButton
+                :store="estimateStore"
+                store-prop="newEstimate"
+                :is-mark-as-default="isMarkAsDefault"
+              />
+              <SelectTemplateModal />
+            </div>
           </div>
 
-          <DocumentTotals
-            :currency="estimateStore.newEstimate.selectedCurrency"
-            :is-loading="isLoadingContent"
-            :store="estimateStore"
-            store-prop="newEstimate"
-            tax-popup-type="estimate"
-          />
+          <div class="w-full lg:col-span-5 lg:flex lg:justify-end">
+            <DocumentTotals
+              :currency="estimateStore.newEstimate.selectedCurrency"
+              :is-loading="isLoadingContent"
+              :store="estimateStore"
+              store-prop="newEstimate"
+              tax-popup-type="estimate"
+            />
+          </div>
         </div>
       </BaseScrollPane>
     </form>
@@ -133,6 +175,7 @@ import {
   helpers,
   requiredIf,
   decimal,
+  email,
 } from '@vuelidate/validators'
 import useVuelidate from '@vuelidate/core'
 import { useEstimateStore } from '../store'
@@ -155,6 +198,7 @@ import {
   DocumentNotes,
   TemplateSelectButton,
   SelectTemplateModal,
+  SectionExtraFields,
 } from '../../../shared/document-form'
 
 const estimateStore = useEstimateStore()
@@ -193,45 +237,71 @@ const extensionFormContext = entityFormContext('estimate', {
 const formActions = useEntityContributions('actions:form', 'estimate')
 const saveHooks = useEntitySaveHooks()
 
-const rules = {
-  estimate_date: {
-    required: helpers.withMessage(t('validation.required'), required),
-  },
-  estimate_number: {
-    required: helpers.withMessage(t('validation.required'), required),
-  },
-  reference_number: {
-    maxLength: helpers.withMessage(t('validation.price_maxlength'), maxLength(255)),
-  },
-  customer_id: {
-    required: helpers.withMessage(t('validation.required'), required),
-  },
-  exchange_rate: {
-    required: requiredIf(() => estimateStore.showExchangeRate),
-  },
-}
+const rules = computed(() => {
+  const customerRules: Record<string, unknown> = {
+    customer_email: {
+      email: helpers.withMessage(t('validation.email'), email),
+    },
+  }
+
+  const needsCustomerSelection =
+    !estimateStore.newEstimate.is_walk_in && !String(estimateStore.newEstimate.customer_name ?? '').trim()
+
+  if (needsCustomerSelection) {
+    customerRules.customer_id = {
+      required: helpers.withMessage(t('validation.required'), required),
+    }
+  } else {
+    customerRules.customer_name = {
+      required: helpers.withMessage(t('validation.required'), required),
+    }
+  }
+
+  return {
+    ...customerRules,
+    estimate_date: {
+      required: helpers.withMessage(t('validation.required'), required),
+    },
+    estimate_number: {
+      required: helpers.withMessage(t('validation.required'), required),
+    },
+    reference_number: {
+      maxLength: helpers.withMessage(t('validation.price_maxlength'), maxLength(255)),
+    },
+    exchange_rate: {
+      required: requiredIf(() => estimateStore.showExchangeRate),
+    },
+  }
+})
 
 const v$ = useVuelidate(
   rules,
-  computed(() => estimateStore.newEstimate),
+  computed(() => estimateStore.newEstimate) as any,
   { $scope: estimateValidationScope },
 )
 
 // Initialization
 estimateStore.resetCurrentEstimate()
-v$.value.$reset
+v$.value.$reset()
+
+watch(
+  () => estimateStore.newEstimate.is_walk_in,
+  () => {
+    v$.value.$reset()
+  },
+)
 estimateStore.fetchEstimateInitialSettings(
   isEdit.value,
-  { id: route.params.id as string, query: route.query as Record<string, string> },
+  { id: route.params.id as string, query: route.query as unknown as Record<string, string> },
 )
 
 watch(
   () => estimateStore.newEstimate.customer,
   (newVal) => {
-    if (newVal && (newVal as Record<string, unknown>).currency) {
+    if (newVal && (newVal as unknown as Record<string, unknown>).currency) {
       estimateStore.newEstimate.selectedCurrency = (
-        newVal as Record<string, unknown>
-      ).currency as Record<string, unknown>
+        newVal as unknown as Record<string, unknown>
+      ).currency as unknown as Record<string, unknown>
     }
   },
 )

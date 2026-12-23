@@ -75,7 +75,7 @@ function missingRuntimeModule(bool $enabled): Module
 
 it('refuses to enable a module whose bundle no longer fits this host', function () {
     Event::fake([ModuleEnabledEvent::class]);
-    ModuleBundleFixture::write(base_path('Modules/EnableProbe'), ['sample/enable-probe' => []], ['laravel/framework' => ['sample/enable-probe' => '^9.0']]);
+    ModuleBundleFixture::write(modules_path('EnableProbe'), ['sample/enable-probe' => []], ['laravel/framework' => ['sample/enable-probe' => '^9.0']]);
     $module = Module::query()->create(['name' => 'EnableProbe', 'slug' => 'enable-probe', 'version' => '1.0.0', 'installed' => true, 'enabled' => false, 'state' => 'installed']);
 
     try {
@@ -87,6 +87,6 @@ it('refuses to enable a module whose bundle no longer fits this host', function 
         expect($module->fresh()->enabled)->toBeFalse();
         Event::assertNotDispatched(ModuleEnabledEvent::class);
     } finally {
-        File::deleteDirectory(base_path('Modules/EnableProbe'));
+        File::deleteDirectory(modules_path('EnableProbe'));
     }
 });

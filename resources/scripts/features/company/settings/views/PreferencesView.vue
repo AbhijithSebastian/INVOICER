@@ -19,7 +19,7 @@ const settingsForm = reactive<Record<string, string>>({
 })
 
 const fiscalYearsList = computed(() => {
-  const config = globalStore.config as Record<string, unknown> | null
+  const config = globalStore.config as unknown as Record<string, unknown> | null
   const fiscalYears = (config?.fiscal_years ?? []) as Array<{ key: string; value: string }>
   return fiscalYears.map((item) => ({
     ...item,
@@ -120,7 +120,7 @@ const rules = computed(() => ({
 
 const v$ = useVuelidate(
   rules,
-  computed(() => settingsForm)
+  computed(() => settingsForm) as any
 )
 
 setInitialData()
@@ -143,12 +143,12 @@ async function updatePreferencesData(): Promise<void> {
   isSaving.value = true
 
   const data = {
-    settings: { ...settingsForm } as Record<string, string>,
+    settings: { ...settingsForm } as unknown as Record<string, string>,
   }
   delete data.settings.link_expiry_days
 
   if (companyStore.selectedCompanySettings.language !== settingsForm.language) {
-    const win = window as Record<string, unknown>
+    const win = window as unknown as Record<string, unknown>
     if (typeof win.loadLanguage === 'function') {
       await (win.loadLanguage as (lang: string) => Promise<void>)(settingsForm.language)
     }
@@ -217,7 +217,7 @@ async function submitData(): Promise<void> {
           <BaseMultiselect
             v-model="settingsForm.language"
             :content-loading="isFetchingInitialData"
-            :options="(globalStore.config as Record<string, unknown>)?.languages as Array<{ code: string; name: string }> ?? []"
+            :options="(globalStore.config as unknown as Record<string, unknown>)?.languages as Array<{ code: string; name: string }> ?? []"
             label="name"
             value-prop="code"
             class="w-full"

@@ -89,7 +89,7 @@ const v$ = useVuelidate(rules, sesConfig)
 onMounted(() => {
   for (const key in sesConfig) {
     if (Object.prototype.hasOwnProperty.call(props.configData, key)) {
-      ;(sesConfig as Record<string, unknown>)[key] = props.configData[key]
+      ;(sesConfig as unknown as Record<string, unknown>)[key] = props.configData[key]
     }
   }
 })

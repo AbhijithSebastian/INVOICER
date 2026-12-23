@@ -6,6 +6,7 @@
  */
 :root {
     /* Accent: refined indigo, the InvoiceShelf violet-blue */
+    --color-primary-teal: #14B8A6;
     --color-primary-50: #f3f3fe;
     --color-primary-100: #e7e6fd;
     --color-primary-200: #d1cefb;
@@ -142,6 +143,7 @@
 }
 
 [data-theme="dark"] {
+    --color-primary-teal: #14B8A6;
     --color-primary-50: rgb(135 124 241 / 0.12);
     --color-primary-100: rgb(135 124 241 / 0.2);
     --color-primary-200: rgb(135 124 241 / 0.32);

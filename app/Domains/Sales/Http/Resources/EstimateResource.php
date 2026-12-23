@@ -7,6 +7,7 @@ use App\Domains\Accounts\Http\Resources\UserResource;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
+use App\Domains\Sales\Http\Resources\Concerns\ExtendedDocumentResourceFields;
 use App\Domains\Taxation\Http\Resources\TaxResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,6 +27,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class EstimateResource extends JsonResource
 {
+    use ExtendedDocumentResourceFields;
+
     /**
      * @param  Request  $request
      */
@@ -53,7 +56,11 @@ class EstimateResource extends JsonResource
             'unique_hash' => $estimate->unique_hash,
             'creator_id' => $estimate->creator_id,
             'template_name' => $estimate->template_name,
+            'signatory_id' => $estimate->signatory_id,
+            'show_signature' => $estimate->show_signature,
+            'show_seal' => $estimate->show_seal,
             'customer_id' => $estimate->customer_id,
+            ...$this->extendedDocumentFields($estimate),
             'exchange_rate' => $estimate->exchange_rate,
             'base_discount_val' => $estimate->base_discount_val,
             'base_sub_total' => $estimate->base_sub_total,

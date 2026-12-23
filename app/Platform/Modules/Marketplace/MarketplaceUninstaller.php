@@ -193,7 +193,7 @@ class MarketplaceUninstaller
 
     private function removeCodeOnly(InstalledModule $module): void
     {
-        $runtime = base_path('Modules/'.$module->name);
+        $runtime = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\').'/'.$module->name;
         if (File::isDirectory($runtime) && ! File::deleteDirectory($runtime)) {
             throw new RuntimeException('Could not remove module runtime files.');
         }
@@ -204,12 +204,13 @@ class MarketplaceUninstaller
 
     private function backUpRuntime(InstalledModule $module, string $operationId): ?string
     {
-        $runtime = base_path('Modules/'.$module->name);
+        $modulesRoot = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\');
+        $runtime = $modulesRoot.'/'.$module->name;
         if (! File::isDirectory($runtime)) {
             throw new ModuleUninstallException('module_runtime_missing');
         }
 
-        $backup = base_path('Modules/.backups/uninstall-'.$operationId.'-'.$module->name);
+        $backup = $modulesRoot.'/.backups/uninstall-'.$operationId.'-'.$module->name;
         File::ensureDirectoryExists(dirname($backup));
         if (! rename($runtime, $backup)) {
             throw new RuntimeException('Could not move module runtime to the uninstall backup.');
@@ -225,7 +226,7 @@ class MarketplaceUninstaller
             return;
         }
 
-        $runtime = base_path('Modules/'.$module->name);
+        $runtime = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\').'/'.$module->name;
         File::deleteDirectory($runtime);
         rename($backup, $runtime);
         ModuleRuntimeAutoloader::refresh($module->name);
@@ -279,7 +280,7 @@ class MarketplaceUninstaller
     /** @return ?array<string, mixed> */
     private function metadata(string $name): ?array
     {
-        $path = base_path('Modules/'.$name.'/module.json');
+        $path = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\').'/'.$name.'/module.json';
         if (! File::isFile($path)) {
             return null;
         }

@@ -44,7 +44,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 // Marketplace modules are installed after Composer's autoload map is built.
 // Register their app/ prefixes before package discovery loads enabled module
 // service providers during application bootstrap.
-ModuleRuntimeAutoloader::registerInstalledModules(dirname(__DIR__).'/Modules');
+ModuleRuntimeAutoloader::registerInstalledModules();
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withProviders([
@@ -94,12 +94,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', ResolveUserDatabase::class);
         $middleware->appendToGroup('web', ResolveUserDatabase::class);
 
-        $middleware->appendToGroup('api', \App\Http\Middleware\ResolveUserDatabase::class);
-        $middleware->appendToGroup('web', \App\Http\Middleware\ResolveUserDatabase::class);
-
         $middleware->alias([
             'resolve.db' => ResolveUserDatabase::class,
-            'resolve.db' => \App\Http\Middleware\ResolveUserDatabase::class,
             'auth' => Authenticate::class,
             'bindings' => SubstituteBindings::class,
             'bouncer' => ScopeBouncer::class,

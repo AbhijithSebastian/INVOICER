@@ -11,8 +11,8 @@
   <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
   <div
     v-else
-    :id="id"
-    ref="rootRef"
+         :id="id as string"
+     ref="rootRef"
     v-bind="{ ...rootAttrs, ...(searchable && !disabled ? {} : comboboxAttrs) }"
     :tabindex="rootTabIndex"
     :class="containerClass"
@@ -253,8 +253,8 @@
       <input
         v-if="mode === 'single'"
         type="hidden"
-        :name="name"
-        :value="plainValue ?? ''"
+                 :name="name as string"
+         :value="plainValue ?? ''"
       />
       <template v-else>
         <input
@@ -576,7 +576,7 @@ const classes = computed<Required<MultiselectClasses>>(() => ({
 }))
 
 const rootAttrs = computed<Record<string, unknown>>(() => {
-  const { tabindex, ...rest } = attrs as Record<string, unknown>
+  const { tabindex, ...rest } = attrs as unknown as Record<string, unknown>
 
   return Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith('aria-')))
 })
@@ -601,7 +601,7 @@ function optionDomId(key: string): string {
 
 const comboboxAttrs = computed<Record<string, unknown>>(() => {
   const passed = Object.fromEntries(
-    Object.entries(attrs as Record<string, unknown>).filter(([key]) => key.startsWith('aria-')),
+    Object.entries(attrs as unknown as Record<string, unknown>).filter(([key]) => key.startsWith('aria-')),
   )
 
   return {
@@ -626,7 +626,7 @@ const comboboxAttrs = computed<Record<string, unknown>>(() => {
 })
 
 const rootTabIndex = computed<number>(() => {
-  const rawTabIndex = (attrs as Record<string, unknown>).tabindex
+  const rawTabIndex = (attrs as unknown as Record<string, unknown>).tabindex
 
   if (props.disabled) {
     return -1

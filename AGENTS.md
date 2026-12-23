@@ -268,3 +268,8 @@ tag via `mobile/scripts/version-code.mjs` and are never edited by hand.
 ## CI Pipeline
 
 GitHub Actions (`check.yaml`): runs Pint style check, then runs Pest tests in parallel (`php artisan test --parallel`) on PHP 8.4 and 8.5 with Xdebug disabled (`coverage: none`). The test job does **not** build the frontend — the suite is API/JSON only and never renders the Vite blade, so no Node/Vite step is needed (release/docker workflows still build assets in their own jobs). When `docker/production/` changes, and on every push to 3.x, it also builds the production image and runs `docker/production/readonly-smoke.sh` on it: read-only root, `INVOICESHELF_DOTENV=false` (no `.env`; the entrypoint refuses to start without `APP_KEY` in the environment), managed mode, headless install. Anything that writes outside `storage/` and `bootstrap/cache` at boot or per request fails it; run it locally with `docker build -f docker/production/Dockerfile -t invoiceshelf:local . && docker/production/readonly-smoke.sh invoiceshelf:local`.
+
+## Protected Invoice Template (`original_template`)
+
+- Do **not** overwrite, refactor, reformat, rename, or delete `storage/app/templates/pdf/invoice/original_template.blade.php`, `original_template.html`, `resources/static/img/PDF/original-template-logo.svg`, or `storage/app/templates/backups/original_template.html.bak` unless the user explicitly asks to modify `original_template`.
+- Always preserve `storage/app/templates/backups/original_template.html.bak` as the locked read-only backup (verified against `storage/app/templates/backups/original_template.sha256`). If the live template is ever altered unintentionally, restore it directly from `storage/app/templates/backups/original_template.html.bak`.

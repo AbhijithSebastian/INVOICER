@@ -1,10 +1,12 @@
 import { computed, type Ref } from 'vue'
 import type { Tax } from '../../../types/domain/tax'
+import type { SectionExtraFieldsMap } from '../../../types/domain/invoice'
 
 export interface DocumentItem {
   id: number | string
   name: string
   description: string | null
+  hsn_sac?: string | null
   quantity: number
   price: number
   discount: number
@@ -38,6 +40,8 @@ export interface DocumentFormData {
   discount_per_item: string | null
   notes: string | null
   template_name: string | null
+  amount_in_words?: string | null
+  section_extra_fields?: SectionExtraFieldsMap | null
   exchange_rate?: number | null
   currency_id?: number
   selectedCurrency?: Record<string, unknown> | string

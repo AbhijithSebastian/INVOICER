@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->invoicePayload = fn (string $number, array $overrides = []) => array_merge([
         'invoice_date' => '2026-04-01', 'customer_id' => $this->customerId,
         'invoice_number' => $number, 'discount' => 0, 'discount_val' => 0,
-        'sub_total' => 1, 'total' => 1, 'tax' => 0, 'template_name' => 'invoice1',
+        'sub_total' => 1, 'total' => 1, 'tax' => 0, 'template_name' => 'original_template',
         'exchange_rate' => 2, 'currency_id' => $this->usd,
         'items' => [['name' => 'Line', 'quantity' => 1, 'price' => 1000, 'description' => '',
             'discount_type' => 'fixed', 'discount' => 0, 'discount_val' => 0, 'tax' => 0, 'total' => 1000]],

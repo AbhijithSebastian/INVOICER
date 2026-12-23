@@ -66,7 +66,8 @@ class MarketplaceInstaller
             try {
                 ModuleRuntimeAutoloader::refresh($moduleName);
                 ModuleRuntimeAutoloader::register($moduleName);
-                $migrationPath = base_path("Modules/{$moduleName}/database/migrations");
+                $modulesRoot = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\');
+                $migrationPath = $modulesRoot."/{$moduleName}/database/migrations";
                 if (File::isDirectory($migrationPath)) {
                     $exitCode = Artisan::call('migrate', [
                         '--path' => $migrationPath,
@@ -588,7 +589,7 @@ class MarketplaceInstaller
 
     private function workspace(string $id): string
     {
-        $path = base_path("Modules/.staging/{$id}");
+        $path = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\')."/.staging/{$id}";
         File::ensureDirectoryExists($path);
 
         return $path;
@@ -596,8 +597,9 @@ class MarketplaceInstaller
 
     private function swap(string $source, string $name, string $operation): ?string
     {
-        $target = base_path("Modules/{$name}");
-        $backup = base_path("Modules/.backups/{$name}-{$operation}");
+        $modulesRoot = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\');
+        $target = $modulesRoot."/{$name}";
+        $backup = $modulesRoot."/.backups/{$name}-{$operation}";
         File::ensureDirectoryExists(dirname($backup));
         if (File::exists($target) && ! rename($target, $backup)) {
             throw new RuntimeException('Could not back up the installed module.');
@@ -614,7 +616,7 @@ class MarketplaceInstaller
 
     private function restore(string $name, ?string $backup): void
     {
-        $target = base_path("Modules/{$name}");
+        $target = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\')."/{$name}";
         if ($backup !== null && File::exists($backup)) {
             File::deleteDirectory($target);
             rename($backup, $target);
@@ -647,7 +649,9 @@ class MarketplaceInstaller
         if ($backup !== null) {
             File::deleteDirectory($backup);
         }
-        foreach (File::directories(base_path('Modules/.staging')) as $directory) {
+        $staging = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\').'/.staging';
+
+        foreach (File::directories($staging) as $directory) {
             if (filemtime($directory) < now()->subDay()->getTimestamp()) {
                 File::deleteDirectory($directory);
             }

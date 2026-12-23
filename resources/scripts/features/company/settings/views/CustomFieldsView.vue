@@ -74,19 +74,19 @@ const customFieldsColumns = computed<TableColumn[]>(() => [
 async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   const data = {
     orderByField: sort.fieldName || 'created_at',
-    orderBy: sort.order || 'desc',
+    orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
   }
 
   const response = await customFieldService.list(data)
 
   return {
-    data: (response as Record<string, unknown>).data as unknown[],
+    data: (response as unknown as Record<string, unknown>).data as unknown[],
     pagination: {
-      totalPages: ((response as Record<string, unknown>).meta as Record<string, number>).last_page,
+      totalPages: ((response as unknown as Record<string, unknown>).meta as unknown as Record<string, number>).last_page,
       currentPage: page,
       limit: 5,
-      totalCount: ((response as Record<string, unknown>).meta as Record<string, number>).total,
+      totalCount: ((response as unknown as Record<string, unknown>).meta as unknown as Record<string, number>).total,
     },
   }
 }

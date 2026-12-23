@@ -12,14 +12,14 @@ use Tests\Support\ModuleBundleFixture;
  */
 
 afterEach(function () {
-    File::deleteDirectory(base_path('Modules/ReconcileFits'));
-    File::deleteDirectory(base_path('Modules/ReconcileTooOld'));
+    File::deleteDirectory(modules_path('ReconcileFits'));
+    File::deleteDirectory(modules_path('ReconcileTooOld'));
 });
 
 function reconcileModule(string $name, array $compatibility): Module
 {
-    File::ensureDirectoryExists(base_path("Modules/{$name}"));
-    File::put(base_path("Modules/{$name}/module.json"), json_encode(['name' => $name, 'compatibility' => $compatibility]));
+    File::ensureDirectoryExists(modules_path($name));
+    File::put(modules_path("{$name}/module.json"), json_encode(['name' => $name, 'compatibility' => $compatibility]));
 
     return Module::query()->create(['name' => $name, 'slug' => strtolower($name), 'version' => '1.0.0', 'installed' => true, 'enabled' => true, 'state' => 'installed']);
 }
@@ -57,7 +57,7 @@ it('leaves modules whose files are missing to the modules page', function () {
 
 it('disables a bundled module whose host packages no longer fit', function () {
     config(['app.version' => '3.0.0', 'invoiceshelf.marketplace.module_api_version' => '1.4.0']);
-    ModuleBundleFixture::write(base_path('Modules/ReconcileBundled'), ['sample/reconcile' => []], ['laravel/framework' => ['sample/reconcile' => '^9.0']]);
+    ModuleBundleFixture::write(modules_path('ReconcileBundled'), ['sample/reconcile' => []], ['laravel/framework' => ['sample/reconcile' => '^9.0']]);
     $module = Module::query()->create(['name' => 'ReconcileBundled', 'slug' => 'reconcile-bundled', 'version' => '1.0.0', 'installed' => true, 'enabled' => true, 'state' => 'installed']);
 
     try {
@@ -66,6 +66,6 @@ it('disables a bundled module whose host packages no longer fit', function () {
         expect($module->fresh()->enabled)->toBeFalse()
             ->and($module->fresh()->last_error)->toContain('sample/reconcile needs laravel/framework ^9.0');
     } finally {
-        File::deleteDirectory(base_path('Modules/ReconcileBundled'));
+        File::deleteDirectory(modules_path('ReconcileBundled'));
     }
 });

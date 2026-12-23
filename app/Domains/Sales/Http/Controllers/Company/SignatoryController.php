@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\V1\Admin;
+namespace App\Domains\Sales\Http\Controllers\Company;
 
 use App\Domains\Sales\Application\SignatoryService;
 use App\Domains\Sales\Models\Signatory;
@@ -40,6 +40,29 @@ class SignatoryController extends Controller
         );
 
         return response()->json(['signatory' => $signatory->toArray()], 201);
+    }
+
+    /**
+     * Signatory choices for the invoice create/edit form. Available to any
+     * company member, unlike the owner-only admin CRUD above.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        $list = array_map(
+            fn (Signatory $signatory) => [
+                'id' => $signatory->id,
+                'name' => $signatory->name,
+                'designation' => $signatory->designation,
+                'enabled' => $signatory->enabled,
+                'show_signature' => $signatory->showSignature,
+                'show_seal' => $signatory->showSeal,
+                'signature' => $signatory->signature,
+                'seal' => $signatory->seal,
+            ],
+            $this->signatories->all($this->companyId($request)),
+        );
+
+        return response()->json(['signatories' => $list]);
     }
 
     public function active(Request $request): JsonResponse

@@ -130,8 +130,8 @@
     >
       <img
         v-if="localFiles[0].image"
-        :alt="localFile.name ?? ''"
-        :src="localFiles[0].image"
+                  :alt="localFiles[0].name ?? ''"
+          :src="localFiles[0].image"
         class="block object-cover w-full h-full rounded opacity-100"
         style="animation: fadeIn 2s ease"
       />

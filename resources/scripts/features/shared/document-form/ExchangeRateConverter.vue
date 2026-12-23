@@ -58,7 +58,7 @@ import type { DocumentFormData } from './use-document-calculations'
 interface Props {
   v: Record<string, { $error: boolean; $errors: Array<{ $message: string }>; $touch: () => void }>
   isLoading?: boolean
-  store: Record<string, unknown> & {
+  store: any & {
     showExchangeRate: boolean
   }
   storeProp: string
@@ -112,9 +112,9 @@ const isCurrencyDifferent = computed<boolean>(() => {
 })
 
 watch(
-  () => (formData.value as Record<string, unknown>).customer,
+  () => (formData.value as unknown as Record<string, unknown>).customer,
   (v) => {
-    setCustomerCurrency(v as Record<string, unknown> | null)
+    setCustomerCurrency(v as unknown as Record<string, unknown> | null)
   },
   { deep: true },
 )

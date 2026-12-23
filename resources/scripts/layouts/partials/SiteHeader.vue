@@ -41,7 +41,7 @@
     v-else
     class="sticky top-0 z-20 border-b glass-bar border-line-light/80"
   >
-    <div class="flex items-center gap-3 px-4 h-14 md:px-6 lg:px-8">
+    <div class="flex items-center w-full max-w-7xl mx-auto gap-3 px-4 h-14 md:px-8 lg:px-10">
       <button
         type="button"
         class="

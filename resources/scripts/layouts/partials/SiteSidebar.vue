@@ -40,7 +40,7 @@
       >
         <template v-if="menu[0] && menu[0].group_label">
           <p
-            v-if="!isRail && (showGroupLabels || ['documents', 'purchases'].includes(menu[0].group))"
+            v-if="!isRail && showGroupLabels"
             class="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-chrome-muted whitespace-nowrap"
           >
             {{ $t(menu[0].group_label) }}

@@ -25,7 +25,7 @@ beforeEach(function () {
         $id = postJson('/api/v1/invoices', [
             'invoice_date' => '2026-03-01', 'customer_id' => $customerId ?? $this->customerId,
             'invoice_number' => $number, 'discount' => 0, 'discount_val' => 0,
-            'sub_total' => $total, 'total' => $total, 'tax' => 0, 'template_name' => 'invoice1',
+            'sub_total' => $total, 'total' => $total, 'tax' => 0, 'template_name' => 'original_template',
             'exchange_rate' => 3, 'currency_id' => $this->usd,
             'items' => [['name' => 'Line', 'quantity' => 1, 'price' => $total, 'description' => '',
                 'discount_type' => 'fixed', 'discount' => 0, 'discount_val' => 0, 'tax' => 0, 'total' => $total]],

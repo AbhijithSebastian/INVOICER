@@ -34,7 +34,8 @@ class ReconcileModulesCommand extends Command
         $disabled = 0;
         $modules = InstalledModule::query()->where('installed', true)->where('enabled', true)->orderBy('name')->get();
         foreach ($modules as $module) {
-            $manifest = base_path('Modules/'.$module->name.'/module.json');
+            $modulesRoot = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\');
+            $manifest = $modulesRoot.'/'.$module->name.'/module.json';
             if (! File::exists($manifest)) {
                 continue; // missing runtime files are reported by the modules page
             }

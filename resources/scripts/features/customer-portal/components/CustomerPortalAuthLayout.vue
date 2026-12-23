@@ -47,7 +47,7 @@ import MainLogo from '@/scripts/components/icons/MainLogo.vue'
 
 declare global {
   interface Window {
-    customer_logo?: string
+    customer_logo?: string | null
     customer_page_title?: string
   }
 }

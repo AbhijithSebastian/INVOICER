@@ -12,13 +12,13 @@ use Tests\Support\ModuleBundleFixture;
 
 afterEach(function () {
     foreach (['BundleProbe', 'BundleOther'] as $name) {
-        File::deleteDirectory(base_path("Modules/{$name}"));
+        File::deleteDirectory(modules_path($name));
     }
 });
 
 function bundleProbe(array $packages, array $hostPackages = [], array $files = [], string $name = 'BundleProbe'): string
 {
-    $path = base_path("Modules/{$name}");
+    $path = modules_path($name);
     ModuleBundleFixture::write($path, $packages, $hostPackages, $files);
 
     return $path;

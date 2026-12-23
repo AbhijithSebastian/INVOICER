@@ -42,6 +42,7 @@
 
 @theme inline {
   --color-primary-50: var(--color-primary-50);
+  --color-primary-teal: var(--color-primary-teal);
   --color-primary-100: var(--color-primary-100);
   --color-primary-200: var(--color-primary-200);
   --color-primary-300: var(--color-primary-300);

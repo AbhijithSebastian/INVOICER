@@ -98,7 +98,7 @@ it('gates the historical backfill and converts original monetary amounts', funct
     $invoice = postJson('/api/v1/invoices', [
         'invoice_date' => '2026-01-10', 'customer_id' => $customerId,
         'invoice_number' => 'INV-000001', 'discount' => 0, 'discount_val' => 0,
-        'sub_total' => 1000, 'total' => 1000, 'tax' => 0, 'template_name' => 'invoice1',
+        'sub_total' => 1000, 'total' => 1000, 'tax' => 0, 'template_name' => 'original_template',
         'exchange_rate' => 3, 'currency_id' => $usd,
         'items' => [['name' => 'Thing', 'quantity' => 1, 'price' => 1000, 'description' => '',
             'discount_type' => 'fixed', 'discount' => 0, 'discount_val' => 0, 'tax' => 0, 'total' => 1000]],

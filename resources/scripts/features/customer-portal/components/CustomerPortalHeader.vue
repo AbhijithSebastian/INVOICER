@@ -118,7 +118,7 @@ import { sourceUrl } from '@/scripts/utils/branding'
 
 declare global {
   interface Window {
-    customer_logo?: string
+    customer_logo?: string | null
   }
 }
 

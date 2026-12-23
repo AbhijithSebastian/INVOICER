@@ -463,7 +463,7 @@ function getNestedValue(object: unknown, path: string): unknown {
   if (!path) return object
   if (object === null || typeof object !== 'object') return object
   const [head, ...rest] = path.split('.')
-  return getNestedValue((object as Record<string, unknown>)[head], rest.join('.'))
+  return getNestedValue((object as unknown as Record<string, unknown>)[head], rest.join('.'))
 }
 
 function getSortPredicate(

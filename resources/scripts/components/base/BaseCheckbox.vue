@@ -1,8 +1,8 @@
 <template>
-  <div class="relative flex items-start" :class="$attrs.class" :style="$attrs.style as StyleValue">
+  <div class="relative flex items-start" :class="attrClass" :style="$attrs.style as StyleValue">
     <div class="flex items-center h-5">
       <input
-        :id="id"
+        :id="String(id)"
         v-model="checked"
         v-bind="controlAttrs"
         :aria-describedby="description ? `${id}-description` : undefined"
@@ -14,7 +14,7 @@
     <div class="ms-3 text-sm">
       <label
         v-if="label"
-        :for="id"
+        :for="String(id)"
         :class="`font-medium ${
           disabled ? 'text-subtle cursor-not-allowed' : 'text-body'
         } cursor-pointer `"
@@ -62,6 +62,7 @@ const emit = defineEmits<Emits>()
 defineOptions({ inheritAttrs: false })
 
 const attrs = useAttrs()
+const attrClass = attrs.class as any
 
 const controlAttrs = computed<Record<string, unknown>>(() => {
   const { class: _class, style: _style, ...rest } = attrs

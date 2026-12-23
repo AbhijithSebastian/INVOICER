@@ -44,8 +44,8 @@ const rules = {
 }
 
 const v$ = useVuelidate(
-  rules,
-  computed(() => props.field),
+  rules as any,
+  computed(() => props.field) as any,
   { $scope: props.customFieldScope }
 )
 

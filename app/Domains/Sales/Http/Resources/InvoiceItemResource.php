@@ -28,6 +28,7 @@ class InvoiceItemResource extends JsonResource
             'id' => $item->id,
             'name' => $item->name,
             'description' => $item->description,
+            'hsn_sac' => $item->hsn_sac,
             'discount_type' => $item->discount_type,
             'price' => $item->price,
             'quantity' => $item->quantity,

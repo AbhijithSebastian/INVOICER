@@ -532,7 +532,7 @@ class RealisticDemoSeeder extends Seeder
             'due_date' => $dueDate->toDateString(),
             'invoice_number' => $invoiceNumber,
             'reference_number' => null,
-            'template_name' => 'invoice1',
+            'template_name' => 'original_template',
             'type' => Invoice::TYPE_INVOICE,
             'status' => $status,
             'paid_status' => $paidStatus,
@@ -961,7 +961,7 @@ class RealisticDemoSeeder extends Seeder
             'tax' => $tax,
             'total' => $total,
             'due_amount' => $total,
-            'template_name' => 'invoice1',
+            'template_name' => 'original_template',
             'notes' => $this->invoiceNotes[0] ?? null,
         ]);
 

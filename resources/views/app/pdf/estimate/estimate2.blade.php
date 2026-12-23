@@ -443,16 +443,20 @@
                     </td>
                 @else
                     <td width="60%" class="header-section-left" style="padding-top: 0px;">
-                        @if ($estimate->customer->company)
-                            <h1 class="header-logo"> {{ $estimate->customer->company->name }} </h1>
+                        @if ($estimate->customer?->company ?? $estimate->company)
+                            <h1 class="header-logo"> {{ ($estimate->customer?->company ?? $estimate->company)->name }} </h1>
                         @endif
                     </td>
                 @endif
                 <td width="40%" class="header-section-right estimate-details-container">
-                    <h1>@lang('pdf_estimate_label')</h1>
+                    <h1>{{ filled($estimate->document_label) ? $estimate->document_label : __('pdf_estimate_label') }}</h1>
                     <h4>{{ $estimate->estimate_number }}</h4>
+                    @if(filled($estimate->po_number) || filled($estimate->reference_number))
+                        <h4>PO / Ref: {{ $estimate->po_number ?: $estimate->reference_number }}</h4>
+                    @endif
                     <h4>{{ $estimate->formattedEstimateDate }}</h4>
                     @include('app.pdf.partials.document-custom-fields-stacked', ['document' => $estimate])
+                    @include('app.pdf.partials.section-extra-fields', ['document' => $estimate, 'section' => 'header_meta', 'mode' => 'stacked', 'tag' => 'h4'])
                 </td>
             </tr>
         </table>
@@ -462,6 +466,9 @@
         <div class="address-container">
             <div class="company-address-container company-address">
                 {!! $company_address !!}
+                @if(filled($estimate->sender_pan_cin))
+                    <div>PAN / CIN: {{ $estimate->sender_pan_cin }}</div>
+                @endif
             </div>
 
             @if ($shipping_address !== '<br />')
@@ -478,9 +485,15 @@
                     <b>@lang('pdf_bill_to')</b> <br>
                     {!! $billing_address !!}
                 @endif
+                @if ($estimate->customer && filled($estimate->customer_tax_id))
+                    <div>GSTIN: {{ $estimate->customer_tax_id }}</div>
+                @endif
+                @include('app.pdf.partials.section-extra-fields', ['document' => $estimate, 'section' => 'customer_details', 'mode' => 'lines'])
             </div>
             <div style="clear: both;"></div>
         </div>
+
+        @include('app.pdf.partials.payment-regulatory', ['document' => $estimate])
 
         <div class="items-table-wrapper">
             @include('app.pdf.estimate.partials.table')
@@ -493,7 +506,21 @@
                 </div>
                 {!! $notes !!}
             @endif
+            @if (filled($estimate->validity_note))
+                <div style="margin-top: 6px;">Validity / Payment Note: {{ $estimate->validity_note }}</div>
+            @endif
+            @include('app.pdf.partials.section-extra-fields', ['document' => $estimate, 'section' => 'terms_footer', 'mode' => 'lines'])
         </div>
+
+        @if(isset($signatory) || filled($estimate->signatory_name))
+            @include('app.pdf.partials.signatory')
+        @endif
+
+        @if(filled($estimate->footer_registration))
+            <div style="margin: 16px 30px 0 30px; font-size: 10px; color: #595959; border-top: 1px solid #e5e7eb; padding-top: 6px;">
+                {{ $estimate->footer_registration }}
+            </div>
+        @endif
     </div>
 </body>
 

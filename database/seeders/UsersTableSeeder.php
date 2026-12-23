@@ -20,10 +20,10 @@ class UsersTableSeeder extends Seeder
     public function run(): void
     {
         $user = User::create([
-            'email' => 'admin@invoiceshelf.com',
+            'email' => 'admin@invoicer.com',
             'name' => 'Jane Doe',
             'role' => 'super admin',
-            'password' => 'invoiceshelf@123',
+            'password' => 'invoicer@123',
         ]);
 
         $company = Company::create([

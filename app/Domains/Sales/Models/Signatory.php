@@ -46,6 +46,23 @@ final class Signatory
     }
 
     /**
+     * Copy of this signatory with the display flags overridden for one invoice.
+     */
+    public function withDisplay(?bool $showSignature, ?bool $showSeal): self
+    {
+        return new self(
+            id: $this->id,
+            name: $this->name,
+            designation: $this->designation,
+            signature: $this->signature,
+            seal: $this->seal,
+            enabled: $this->enabled,
+            showSignature: $showSignature ?? $this->showSignature,
+            showSeal: $showSeal ?? $this->showSeal,
+        );
+    }
+
+    /**
      * Shape written back to the JSON file.
      */
     public function toArray(): array

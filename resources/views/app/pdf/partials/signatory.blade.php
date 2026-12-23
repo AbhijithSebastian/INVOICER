@@ -3,6 +3,9 @@
     $sealSrc = \App\Platform\Pdf\Rendering\ImageUtils::toBase64Src($signatory?->seal ? storage_path('app/public/'.$signatory->seal) : null);
     $showSig = filled($signatory) && $signatory->showSignature;
     $showSeal = filled($signatory) && $signatory->showSeal;
+    $documentModel = $invoice ?? $estimate ?? null;
+    $displaySignatoryName = filled($documentModel?->signatory_name) ? $documentModel->signatory_name : ($signatory?->name ?? null);
+    $displaySignatoryDesignation = filled($documentModel?->signatory_designation) ? $documentModel->signatory_designation : ($signatory?->designation ?? null);
 @endphp
 <table class="signature-block">
     <tr>
@@ -21,14 +24,21 @@
     </tr>
     <tr>
         <td colspan="2" style="text-align: center; padding-top: 6px; border-top: 1px solid #d1d5db;">
-            @if(filled($signatory?->name))
-                {{ $signatory->name }}
-                @if(filled($signatory->designation))
-                    &nbsp;/&nbsp; {{ $signatory->designation }}
+            @if(filled($displaySignatoryName))
+                {{ $displaySignatoryName }}
+                @if(filled($displaySignatoryDesignation))
+                    &nbsp;/&nbsp; {{ $displaySignatoryDesignation }}
                 @endif
             @else
                 Authorized Signatory
             @endif
         </td>
     </tr>
+    @include('app.pdf.partials.section-extra-fields', [
+        'document' => $documentModel,
+        'section' => 'totals_signatory',
+        'mode' => 'tr_colspan',
+        'colspan' => 2,
+        'rowClass' => 'text-center',
+    ])
 </table>

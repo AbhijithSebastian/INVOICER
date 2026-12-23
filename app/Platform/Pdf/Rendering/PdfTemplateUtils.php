@@ -105,6 +105,11 @@ class PdfTemplateUtils
             ];
         }
 
+        if ($templateType === 'invoice' && isset($formatted['original_template'])) {
+            // Invoice documents use the company's own design only.
+            return [$formatted['original_template']];
+        }
+
         return array_values($formatted);
     }
 

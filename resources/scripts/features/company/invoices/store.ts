@@ -9,12 +9,14 @@ import type {
   SendInvoicePayload,
   InvoiceStatusPayload,
   InvoiceTemplate,
+  InvoiceSignatoryOption,
 } from '../../../api/services/invoice.service'
 import type {
   Invoice,
   InvoiceItem,
   DiscountType,
   CreateCreditNotePayload,
+  SectionExtraFieldsMap,
 } from '../../../types/domain/invoice'
 import type { Tax, TaxType } from '../../../types/domain/tax'
 import type { Currency } from '../../../types/domain/currency'
@@ -34,7 +36,7 @@ function createTaxStub(): DocumentTax {
     name: '',
     tax_type_id: 0,
     type: 'GENERAL',
-    amount: null,
+    amount: null as any,
     percent: null,
     compound_tax: false,
     calculation_type: null,
@@ -49,6 +51,7 @@ function createInvoiceItemStub(): DocumentItem {
     item_id: null,
     name: '',
     description: null,
+    hsn_sac: null,
     quantity: 1,
     price: 0,
     discount_type: 'fixed',
@@ -59,7 +62,7 @@ function createInvoiceItemStub(): DocumentItem {
     totalSimpleTax: 0,
     totalCompoundTax: 0,
     tax: 0,
-    taxes: [createTaxStub()],
+    taxes: [createTaxStub() as any],
     unit_name: null,
   }
 }
@@ -69,7 +72,29 @@ export interface InvoiceFormData {
   invoice_number: string
   customer: Customer | null
   customer_id: number | null
+  is_walk_in: boolean
+  customer_name: string | null
+  customer_email: string | null
+  customer_phone: string | null
+  customer_billing_address: string | null
+  customer_tax_id: string | null
+  payment_method: string | null
+  payment_terms: string | null
+  regularity: string | null
+  sender_pan_cin: string | null
+  document_label: string | null
+  po_number: string | null
+  upi_id: string | null
+  amount_in_words: string | null
+  signatory_name: string | null
+  signatory_designation: string | null
+  validity_note: string | null
+  footer_registration: string | null
+  section_extra_fields: SectionExtraFieldsMap | null
   template_name: string | null
+  signatory_id: string | null
+  show_signature: boolean | null
+  show_seal: boolean | null
   invoice_date: string
   due_date: string
   notes: string | null
@@ -103,7 +128,29 @@ function createInvoiceStub(): InvoiceFormData {
     invoice_number: '',
     customer: null,
     customer_id: null,
+    is_walk_in: false,
+    customer_name: null,
+    customer_email: null,
+    customer_phone: null,
+    customer_billing_address: null,
+    customer_tax_id: null,
+    payment_method: null,
+    payment_terms: null,
+    regularity: null,
+    sender_pan_cin: null,
+    document_label: null,
+    po_number: null,
+    upi_id: null,
+    amount_in_words: null,
+    signatory_name: null,
+    signatory_designation: null,
+    validity_note: null,
+    footer_registration: null,
+    section_extra_fields: null,
     template_name: null,
+    signatory_id: null,
+    show_signature: null,
+    show_seal: null,
     invoice_date: '',
     due_date: '',
     notes: '',
@@ -135,6 +182,7 @@ function createInvoiceStub(): InvoiceFormData {
 
 export interface InvoiceState {
   templates: InvoiceTemplate[]
+  signatories: InvoiceSignatoryOption[]
   invoices: Invoice[]
   selectedInvoices: number[]
   selectAllField: boolean
@@ -148,6 +196,7 @@ export interface InvoiceState {
 export const useInvoiceStore = defineStore('invoice', {
   state: (): InvoiceState => ({
     templates: [],
+    signatories: [],
     invoices: [],
     selectedInvoices: [],
     selectAllField: false,
@@ -267,7 +316,7 @@ export const useInvoiceStore = defineStore('invoice', {
       if (this.newInvoice.tax_per_item === 'YES') {
         this.newInvoice.items.forEach((item) => {
           if (!item.taxes?.length) {
-            item.taxes = [createTaxStub()]
+            item.taxes = [createTaxStub() as any]
           }
         })
       }
@@ -287,16 +336,16 @@ export const useInvoiceStore = defineStore('invoice', {
 
     setCustomerAddresses(customer: Customer | null): void {
       if (!customer) return
-      const business = (customer as Record<string, unknown>).customer_business as
+      const business = (customer as unknown as Record<string, unknown>).customer_business as
         | Record<string, unknown>
         | undefined
 
       if (business?.billing_address) {
-        ;(this.newInvoice.customer as Record<string, unknown>).billing_address =
+        ;(this.newInvoice.customer as unknown as Record<string, unknown>).billing_address =
           business.billing_address
       }
       if (business?.shipping_address) {
-        ;(this.newInvoice.customer as Record<string, unknown>).shipping_address =
+        ;(this.newInvoice.customer as unknown as Record<string, unknown>).shipping_address =
           business.shipping_address
       }
     },
@@ -309,8 +358,8 @@ export const useInvoiceStore = defineStore('invoice', {
       if (found) {
         for (const key in found) {
           if (Object.prototype.hasOwnProperty.call(salesTax, key)) {
-            ;(salesTax as Record<string, unknown>)[key] = (
-              found as Record<string, unknown>
+            ;(salesTax as unknown as Record<string, unknown>)[key] = (
+              found as unknown as Record<string, unknown>
             )[key]
           }
         }
@@ -454,6 +503,15 @@ export const useInvoiceStore = defineStore('invoice', {
       return { data: response }
     },
 
+    async fetchInvoiceSignatories(): Promise<void> {
+      try {
+        const response = await invoiceService.getSignatories()
+        this.signatories = response.signatories ?? []
+      } catch {
+        this.signatories = []
+      }
+    },
+
     selectNote(data: Note): void {
       this.newInvoice.selectedNote = null
       this.newInvoice.selectedNote = data
@@ -552,7 +610,7 @@ export const useInvoiceStore = defineStore('invoice', {
           this.resetSelectedNote(),
           this.fetchInvoiceTemplates(),
           this.getNextNumber(),
-          Promise.resolve(), // placeholder for tax types fetch
+          this.fetchInvoiceSignatories(),
           ...editActions,
         ])
 
@@ -562,9 +620,16 @@ export const useInvoiceStore = defineStore('invoice', {
           }
 
           if (templatesRes?.data?.invoiceTemplates?.length) {
-            this.setTemplate(this.templates[0].name)
+            const preferred =
+              this.templates.find((tpl) => tpl.name === 'original_template')?.name ??
+              this.templates[0].name
+            this.setTemplate(preferred)
             const { currentUserSettings } = useUserStore()
-            if (currentUserSettings.default_invoice_template) {
+            const availableTemplates = this.templates.map((tpl) => tpl.name)
+            if (
+              currentUserSettings.default_invoice_template &&
+              availableTemplates.includes(currentUserSettings.default_invoice_template)
+            ) {
               this.newInvoice.template_name =
                 currentUserSettings.default_invoice_template
             }

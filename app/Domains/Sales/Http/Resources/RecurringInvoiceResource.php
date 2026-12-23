@@ -7,6 +7,7 @@ use App\Domains\Accounts\Http\Resources\UserResource;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Metadata\Http\Resources\CustomFieldValueResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
+use App\Domains\Sales\Http\Resources\Concerns\ExtendedDocumentResourceFields;
 use App\Domains\Taxation\Http\Resources\TaxResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,6 +28,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class RecurringInvoiceResource extends JsonResource
 {
+    use ExtendedDocumentResourceFields;
+
     /**
      * @param  Request  $request
      */
@@ -66,8 +69,13 @@ class RecurringInvoiceResource extends JsonResource
             'tax' => $recurring->tax,
             'due_amount' => $recurring->due_amount,
             'template_name' => $recurring->template_name,
+            'signatory_id' => $recurring->signatory_id,
+            'show_signature' => $recurring->show_signature,
+            'show_seal' => $recurring->show_seal,
             'sales_tax_type' => $recurring->sales_tax_type,
             'sales_tax_address_type' => $recurring->sales_tax_address_type,
+            'reference_number' => $recurring->reference_number,
+            ...$this->extendedDocumentFields($recurring),
             'fields' => $this->when(
                 $recurring->fields()->exists(),
                 fn () => CustomFieldValueResource::collection($recurring->fields)

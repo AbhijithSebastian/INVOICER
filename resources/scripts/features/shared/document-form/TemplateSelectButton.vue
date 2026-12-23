@@ -15,7 +15,7 @@
       <template #right="slotProps">
         <BaseIcon name="PencilIcon" :class="slotProps.class" />
       </template>
-      {{ templateName }}
+      {{ templateLabel }}
     </BaseButton>
   </div>
 </template>
@@ -27,7 +27,7 @@ import { useModalStore } from '@/scripts/stores/modal.store'
 import type { DocumentFormData } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown> & {
+  store: any & {
     templates: Array<{ name: string; path?: string }>
   }
   storeProp: string
@@ -47,6 +47,12 @@ const formData = computed<DocumentFormData>(() => {
 
 const templateName = computed<string>(() => {
   return formData.value.template_name ?? ''
+})
+
+const templateLabel = computed<string>(() => {
+  return templateName.value
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase())
 })
 
 function openTemplateModal(): void {

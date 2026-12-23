@@ -1,6 +1,6 @@
 <template>
   <div
-    class="w-full px-5 py-4 mt-5 border glass rounded-xl lg:w-auto lg:min-w-[390px] lg:mt-7"
+    class="w-full px-5 py-4 mt-5 border glass rounded-xl lg:w-auto lg:min-w-[390px] lg:mt-0"
   >
     <!-- Subtotal -->
     <div class="flex items-center justify-between w-full">
@@ -234,12 +234,33 @@
         ≈ <BaseFormatMoney :amount="baseCurrencyGrandTotal" :currency="companyCurrency" />
       </span>
     </div>
+
+    <!-- Optional Amount in Words -->
+    <div v-if="'amount_in_words' in formData" class="w-full pt-3 mt-3 border-t border-line-light border-solid">
+      <label class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-muted">Amount in Words (Optional)</span>
+        <BaseInput
+          v-model="formData.amount_in_words"
+          placeholder="e.g. One Thousand Rupees Only"
+          :content-loading="isLoading"
+        />
+      </label>
+    </div>
+
+    <SectionExtraFields
+      v-if="'section_extra_fields' in formData"
+      :store="store"
+      :store-prop="storeProp"
+      section="totals_signatory"
+      :is-loading="isLoading"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import TaxSelectPopup from './TaxSelectPopup.vue'
+import SectionExtraFields from './SectionExtraFields.vue'
 import { useCompanyStore } from '../../../stores/company.store'
 import { useUserStore } from '../../../stores/user.store'
 import { taxTypeService } from '../../../api/services/tax-type.service'
@@ -251,10 +272,7 @@ import type { DocumentFormData, DocumentTax, DocumentStore, DocumentItem } from 
 import { calcTaxAmount } from './use-document-calculations'
 
 interface Props {
-  store: DocumentStore & {
-    $patch: (fn: (state: Record<string, unknown>) => void) => void
-    [key: string]: unknown
-  }
+  store: any
   storeProp: string
   taxPopupType?: string
   currency?: Currency | Record<string, unknown> | string
@@ -300,14 +318,14 @@ const defaultCurrency = computed(() => {
 })
 
 const defaultCurrencySymbol = computed<string>(() => {
-  const curr = defaultCurrency.value as Record<string, unknown> | null
+  const curr = defaultCurrency.value as unknown as Record<string, unknown> | null
   return (curr?.symbol as string) ?? '$'
 })
 
 const companyCurrency = computed(() => companyStore.selectedCompanyCurrency)
 
 const showBaseCurrencyEquivalent = computed<boolean>(() => {
-  return !!(formData.value.exchange_rate && (props.store as Record<string, unknown>).showExchangeRate)
+  return !!(formData.value.exchange_rate && (props.store as unknown as Record<string, unknown>).showExchangeRate)
 })
 
 const baseCurrencyGrandTotal = computed<number>(() => {

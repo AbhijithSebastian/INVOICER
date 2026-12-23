@@ -153,10 +153,10 @@ it('logs in case-insensitively and issues a bearer token', function () {
     $this->flushHeaders();
 
     postJson('/api/v1/auth/login', [
-        'username' => 'ADMIN@InvoiceShelf.com', 'password' => 'invoiceshelf@123', 'device_name' => 'suite',
+        'username' => 'ADMIN@Invoicer.com', 'password' => 'invoicer@123', 'device_name' => 'suite',
     ])->assertOk()->assertJson(['type' => 'Bearer'])->assertJsonStructure(['token']);
 
     postJson('/api/v1/auth/login', [
-        'username' => 'admin@invoiceshelf.com', 'password' => 'wrong', 'device_name' => 'suite',
+        'username' => 'admin@invoicer.com', 'password' => 'wrong', 'device_name' => 'suite',
     ])->assertStatus(422)->assertJsonPath('errors.email.0', 'The provided credentials are incorrect.');
 });

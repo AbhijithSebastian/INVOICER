@@ -111,7 +111,7 @@ import type { DocumentFormData, DocumentTax } from './use-document-calculations'
 
 interface Props {
   type?: string | null
-  store: Record<string, unknown>
+  store: any
   storeProp: string
   taxTypes?: TaxType[]
   companyCurrency?: Currency | Record<string, unknown> | null

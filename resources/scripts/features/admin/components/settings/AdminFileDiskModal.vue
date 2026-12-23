@@ -338,7 +338,7 @@ function normalizeDiskCredentials(
       if (parsedCredentials && typeof parsedCredentials === 'object') {
         return {
           ...emptyCredentials,
-          ...stringifyRecord(parsedCredentials as Record<string, unknown>),
+          ...stringifyRecord(parsedCredentials as unknown as Record<string, unknown>),
         }
       }
     } catch {
@@ -351,7 +351,7 @@ function normalizeDiskCredentials(
 
   return {
     ...emptyCredentials,
-    ...stringifyRecord(credentials as Record<string, unknown>),
+    ...stringifyRecord(credentials as unknown as Record<string, unknown>),
   }
 }
 

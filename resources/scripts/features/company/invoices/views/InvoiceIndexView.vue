@@ -231,7 +231,7 @@
             >
               {{ row.data.customer.name }}
             </router-link>
-            <span v-else>{{ row.data.customer?.name ?? '-' }}</span>
+            <span v-else>{{ row.data.customer_name ?? row.data.customer?.name ?? '-' }}</span>
           </template>
 
           <template #cell-invoice_number="{ row }">
@@ -256,7 +256,7 @@
           <template #cell-total="{ row }">
             <BaseFormatMoney
               :amount="row.data.total"
-              :currency="row.data.customer.currency"
+              :currency="row.data.customer?.currency ?? row.data.currency"
             />
           </template>
 
@@ -428,7 +428,7 @@
                 {{ row.data.customer.contact_name }}
               </span>
             </router-link>
-            <span v-else>-</span>
+            <span v-else>{{ row.data.customer_name ?? '-' }}</span>
           </template>
 
           <!-- frequency column -->
@@ -981,7 +981,7 @@ async function fetchRecurringData({
     from_date: recurringFilters.from_date || undefined,
     to_date: recurringFilters.to_date || undefined,
     orderByField: sort.fieldName || 'created_at',
-    orderBy: sort.order || 'desc',
+    orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
   }
 

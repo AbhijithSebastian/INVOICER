@@ -377,13 +377,7 @@
         <table width="100%">
             <tr>
                 <td class="text-center">
-                    @if ($logo)
-                        <img class="header-logo" style="height:50px" src="{{ \App\Platform\Pdf\Rendering\ImageUtils::toBase64Src($logo) }}" alt="Company Logo">
-                    @else
-                        @if ($invoice->customer->company)
-                            <h2 class="header-logo"> {{ $invoice->customer->company->name }}</h2>
-                        @endif
-                    @endif
+                    @include('app.pdf.partials.company-brand', ['tag' => 'h2'])
                 </td>
             </tr>
         </table>
@@ -397,14 +391,28 @@
 
             <div class="company-address-container company-address">
                 {!! $company_address !!}
+                @if(filled($invoice->sender_pan_cin))
+                    <div>PAN / CIN: {{ $invoice->sender_pan_cin }}</div>
+                @endif
             </div>
 
             <div class="invoice-details-container">
                 <table>
+                    @if(filled($invoice->document_label))
+                        <tr>
+                            <td colspan="2" class="attribute-value" style="font-weight: bold;">{{ $invoice->document_label }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td class="attribute-label">@lang($invoice->isCreditNote() ? 'pdf_credit_note_number' : 'pdf_invoice_number')</td>
                         <td class="attribute-value"> &nbsp;{{ $invoice->invoice_number }}</td>
                     </tr>
+                    @if(filled($invoice->po_number) || filled($invoice->reference_number))
+                        <tr>
+                            <td class="attribute-label">PO / Ref No.</td>
+                            <td class="attribute-value"> &nbsp;{{ $invoice->po_number ?: $invoice->reference_number }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td class="attribute-label">@lang($invoice->isCreditNote() ? 'pdf_credit_note_date' : 'pdf_invoice_date')</td>
                         <td class="attribute-value"> &nbsp;{{ $invoice->formattedInvoiceDate }}</td>
@@ -416,6 +424,13 @@
                         </tr>
                     @endunless
                     @include('app.pdf.partials.document-custom-fields', ['document' => $invoice])
+                    @include('app.pdf.partials.section-extra-fields', [
+                        'document' => $invoice,
+                        'section' => 'header_meta',
+                        'mode' => 'tr',
+                        'labelClass' => 'attribute-label',
+                        'valueClass' => 'attribute-value',
+                    ])
                 </table>
             </div>
 
@@ -428,6 +443,10 @@
 
                 {!! $billing_address !!}
             @endif
+            @if ($invoice->customer && filled($invoice->customer_tax_id))
+                <div>GSTIN: {{ $invoice->customer_tax_id }}</div>
+            @endif
+            @include('app.pdf.partials.section-extra-fields', ['document' => $invoice, 'section' => 'customer_details', 'mode' => 'lines'])
         </div>
 
         <div class="shipping-address-container shipping-address" @if ($billing_address !== '<br />') style="float:left;" @else style="display:block; float:left: padding-left: 0px;" @endif>
@@ -437,6 +456,9 @@
                 {!! $shipping_address !!}
             @endif
         </div>
+
+        <div style="clear: both;"></div>
+        @include('app.pdf.partials.payment-regulatory', ['document' => $invoice])
 
         <div class="items-table-wrapper" style="position: relative; clear: both;">
             @include('app.pdf.invoice.partials.table')
@@ -450,11 +472,21 @@
 
                 {!! $notes !!}
             @endif
+            @if (filled($invoice->validity_note))
+                <div style="margin-top: 6px;">Validity / Payment Note: {{ $invoice->validity_note }}</div>
+            @endif
+            @include('app.pdf.partials.section-extra-fields', ['document' => $invoice, 'section' => 'terms_footer', 'mode' => 'lines'])
 
             @include('app.pdf.partials.payment-link')
         </div>
 
         @include('app.pdf.partials.signatory')
+
+        @if(filled($invoice->footer_registration))
+            <div style="margin: 16px 30px 0 30px; font-size: 10px; color: #595959; border-top: 1px solid #e5e7eb; padding-top: 6px;">
+                {{ $invoice->footer_registration }}
+            </div>
+        @endif
     </div>
 </body>
 

@@ -7,6 +7,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
 use App\Domains\Metadata\Models\CustomField;
+use App\Domains\Sales\Application\Composition\DocumentAttributeHelpers;
 use App\Domains\Sales\Contracts\DocumentExchangeRateRecorder;
 use App\Domains\Sales\Contracts\EstimateEmailSender;
 use App\Domains\Sales\Contracts\EstimatePdfDataProvider;
@@ -32,6 +33,7 @@ class EstimateService implements EstimatePdfDataProvider
         private readonly DocumentExchangeRateRecorder $exchangeRateRecorder,
         private readonly EstimateEmailSender $estimateEmailSender,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly SignatoryService $signatories,
     ) {}
 
     /**
@@ -45,7 +47,7 @@ class EstimateService implements EstimatePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Estimate {
-        $estimate = Estimate::create($attributes);
+        $estimate = Estimate::create(DocumentAttributeHelpers::stripActionKeys($attributes));
         $estimate->unique_hash = PublicToken::make();
         $serial = (new SerialNumberService)
             ->setCompany($estimate->company_id)
@@ -95,7 +97,7 @@ class EstimateService implements EstimatePdfDataProvider
 
         $attributes['customer_sequence_number'] = $serial->nextCustomerSequenceNumber;
 
-        $estimate->update($attributes);
+        $estimate->update(DocumentAttributeHelpers::stripActionKeys($attributes));
 
         $companyCurrency = CompanySetting::getSetting('currency', $estimate->company_id);
 
@@ -131,7 +133,11 @@ class EstimateService implements EstimatePdfDataProvider
     public function sendEstimateData(Estimate $estimate, array $data): array
     {
         $data['estimate'] = $estimate->toArray();
-        $data['user'] = $estimate->customer->toArray();
+        $data['user'] = $estimate->customer?->toArray() ?? [
+            'name' => $estimate->customer_name,
+            'email' => $estimate->customer_email,
+            'phone' => $estimate->customer_phone,
+        ];
         $data['company'] = $estimate->company->toArray();
         $data['body'] = $estimate->getEmailBody($data['body']);
         $data['attach'] = [
@@ -214,11 +220,24 @@ class EstimateService implements EstimatePdfDataProvider
         // Absent for a company that never uploaded one; the templates cope.
         $logo = $company->logo_path;
 
+        $signatory = $estimate->signatory_id
+            ? $this->signatories->find((string) $estimate->company_id, (string) $estimate->signatory_id)
+            : null;
+        $signatory ??= $this->signatories->active((string) $estimate->company_id);
+
+        if ($signatory && ($estimate->show_signature !== null || $estimate->show_seal !== null)) {
+            $signatory = $signatory->withDisplay(
+                $estimate->show_signature === null ? null : (bool) $estimate->show_signature,
+                $estimate->show_seal === null ? null : (bool) $estimate->show_seal,
+            );
+        }
+
         View::share([
             'estimate' => $estimate,
             'customFields' => $customFields,
             'documentFields' => $documentFields,
             'logo' => $logo ?? null,
+            'signatory' => $signatory,
             'company_address' => $estimate->getCompanyAddress(),
             'shipping_address' => $estimate->getCustomerShippingAddress(),
             'billing_address' => $estimate->getCustomerBillingAddress(),

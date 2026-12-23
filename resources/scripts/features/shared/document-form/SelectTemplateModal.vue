@@ -4,11 +4,17 @@ import { useModalStore } from '@/scripts/stores/modal.store'
 import { useUserStore } from '@/scripts/stores/user.store'
 
 interface ModalData {
-  templates: Array<{ name: string; path?: string }>
+  templates: Array<{ name: string; path?: string; custom?: boolean }>
   store: { setTemplate: (name: string) => void; isEdit?: boolean; [key: string]: unknown }
   storeProp: string
   isMarkAsDefault: boolean
   markAsDefaultDescription: string
+}
+
+function formatTemplateLabel(name: string): string {
+  return name
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
 const modalStore = useModalStore()
@@ -28,7 +34,7 @@ function setData(): void {
   if (!modalData.value) return
 
   const currentName =
-    (modalData.value.store[modalData.value.storeProp] as Record<string, unknown>)
+    (modalData.value.store[modalData.value.storeProp] as unknown as Record<string, unknown>)
       ?.template_name as string | undefined
 
   if (currentName) {
@@ -111,6 +117,12 @@ function closeModal(): void {
               alt=""
               class="w-full min-h-[100px]"
             />
+            <span
+              v-if="template.custom"
+              class="absolute top-1.5 start-1.5 rounded bg-heading/80 px-1.5 py-0.5 text-[10px] font-medium text-white"
+            >
+              HTML
+            </span>
             <img
               v-if="selectedTemplate === template.name"
               alt=""
@@ -128,7 +140,7 @@ function closeModal(): void {
                 },
               ]"
             >
-              {{ template.name }}
+              {{ formatTemplateLabel(template.name) }}
             </span>
           </label>
         </div>

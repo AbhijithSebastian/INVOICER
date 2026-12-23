@@ -182,7 +182,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<TableResult> {
   const params = {
     search: filters.search || '',
     orderByField: sort.fieldName || 'name',
-    orderBy: sort.order || 'asc',
+    orderBy: (sort.order || 'asc') as 'asc' | 'desc',
     page,
   }
 

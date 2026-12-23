@@ -50,6 +50,18 @@
       <BaseIcon name="PlusIcon" class="w-5 h-5" />
       {{ $t('general.add_new_item') }}
     </button>
+
+    <div v-if="'section_extra_fields' in formData" class="p-4 border glass rounded-xl">
+      <div class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Item Details Extra Fields
+      </div>
+      <SectionExtraFields
+        :store="store"
+        :store-prop="storeProp"
+        section="item_details"
+        :is-loading="isLoading"
+      />
+    </div>
   </section>
 
   <!-- Tablet and desktop: the items table -->
@@ -171,6 +183,15 @@
       <BaseIcon name="PlusCircleIcon" class="w-5 h-5" />
       {{ $t('general.add_new_item') }}
     </button>
+
+    <div v-if="'section_extra_fields' in formData" class="px-5 pb-4">
+      <SectionExtraFields
+        :store="store"
+        :store-prop="storeProp"
+        section="item_details"
+        :is-loading="isLoading"
+      />
+    </div>
   </div>
 </template>
 
@@ -178,6 +199,7 @@
 import { computed, onMounted, ref } from 'vue'
 import draggable from 'vuedraggable'
 import DocumentItemRow from './DocumentItemRow.vue'
+import SectionExtraFields from './SectionExtraFields.vue'
 import { useCustomFieldDefinitions } from '@/scripts/features/shared/custom-fields/use-custom-fields'
 import ItemModal from '@/scripts/features/company/items/components/ItemModal.vue'
 import TaxTypeModal from '@/scripts/features/company/settings/components/TaxTypeModal.vue'
@@ -190,7 +212,7 @@ import type { TaxType } from '../../../types/domain/tax'
 import type { DocumentFormData } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown> & {
+  store: any & {
     addItem: () => void
     removeItem: (index: number) => void
     updateItem: (data: Record<string, unknown>) => void

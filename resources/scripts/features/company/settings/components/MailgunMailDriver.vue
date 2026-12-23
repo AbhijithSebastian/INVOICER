@@ -72,7 +72,7 @@ const v$ = useVuelidate(rules, mailgunConfig)
 onMounted(() => {
   for (const key in mailgunConfig) {
     if (Object.prototype.hasOwnProperty.call(props.configData, key)) {
-      ;(mailgunConfig as Record<string, unknown>)[key] = props.configData[key]
+      ;(mailgunConfig as unknown as Record<string, unknown>)[key] = props.configData[key]
     }
   }
 })

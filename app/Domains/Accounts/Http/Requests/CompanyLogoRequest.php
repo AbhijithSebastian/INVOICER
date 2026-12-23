@@ -18,7 +18,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class CompanyLogoRequest extends FormRequest
 {
     /** Image types the logo may be. */
-    private const ALLOWED_TYPES = ['gif', 'jpg', 'png'];
+    private const ALLOWED_TYPES = ['gif', 'jpg', 'png', 'webp'];
 
     /**
      * Ownership of the company is settled by the gate in the controller.

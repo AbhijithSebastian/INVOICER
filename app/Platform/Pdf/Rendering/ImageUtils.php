@@ -24,4 +24,23 @@ class ImageUtils
 
         return sprintf('data:%s;base64,%s', $mime, base64_encode($content));
     }
+
+    /**
+     * Resolve a company logo for a PDF or preview.
+     *
+     * Local files are embedded as data URIs so both DomPDF and browser
+     * previews work without a web request. Remote and data URLs pass through.
+     */
+    public static function logoSrc(?string $path): ?string
+    {
+        if ($path === null || $path === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'data:') || preg_match('#^(https?:)?//#i', $path) === 1) {
+            return $path;
+        }
+
+        return self::toBase64Src($path);
+    }
 }

@@ -36,10 +36,10 @@ class EstimatesController extends Controller
 
         $page = Estimate::query()
             ->whereCompany()
-            ->join('customers', fn ($join) => $join->on('customers.id', '=', 'estimates.customer_id'))
+            ->leftJoin('customers', fn ($join) => $join->on('customers.id', '=', 'estimates.customer_id'))
             ->applyFilters($filters)
             ->select(['estimates.*', 'customers.name'])
-            ->orderByDesc('created_at')
+            ->orderByDesc('estimates.created_at')
             ->paginateData($perPage);
 
         return EstimateResource::collection($page)->additional([

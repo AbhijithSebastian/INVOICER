@@ -314,7 +314,7 @@ async function submitCustomFieldData(): Promise<void> {
   let defaultAnswer = currentCustomField.value.default_answer
   // Handle Time type — convert object {HH, mm, ss} to 'HH:mm' string
   if (currentCustomField.value.type === 'Time' && typeof defaultAnswer === 'object' && defaultAnswer !== null) {
-    const timeObj = defaultAnswer as Record<string, string>
+    const timeObj = defaultAnswer as unknown as Record<string, string>
     defaultAnswer = `${timeObj.HH ?? '00'}:${timeObj.mm ?? '00'}`
   }
 

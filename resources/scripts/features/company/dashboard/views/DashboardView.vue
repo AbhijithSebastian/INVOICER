@@ -88,7 +88,7 @@ onMounted(() => {
       </template>
     </BasePageHeader>
 
-    <div class="flex flex-col gap-5 md:gap-6">
+    <div class="flex flex-col gap-6 md:gap-8">
       <!-- A failed load says so, instead of leaving the placeholders up -->
       <div
         v-if="dashboardStore.loadError"
@@ -106,7 +106,7 @@ onMounted(() => {
 
         <div
           v-if="counts.some((count) => count.value > 0) && dashboardStore.isDashboardDataLoaded"
-          class="flex flex-wrap items-center -mt-1 gap-x-6 gap-y-2 md:-mt-2"
+          class="flex flex-wrap items-center -mt-1 pb-4 border-b border-line-light gap-x-6 gap-y-2 md:-mt-2 md:pb-5"
         >
           <router-link
             v-for="count in counts"

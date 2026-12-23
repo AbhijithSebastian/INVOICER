@@ -248,7 +248,7 @@ const modalTitle = computed<string>(() => {
 })
 
 const modalData = computed<Record<string, unknown> | null>(() => {
-  return modalStore.data as Record<string, unknown> | null
+  return modalStore.data as unknown as Record<string, unknown> | null
 })
 
 const rules = computed(() => ({
@@ -291,7 +291,7 @@ async function setInitialData(): Promise<void> {
     }
 
     if (modalData.value?.customer) {
-      const customer = modalData.value.customer as Record<string, unknown>
+      const customer = modalData.value.customer as unknown as Record<string, unknown>
       form.to = (customer.email as string) ?? null
     }
 

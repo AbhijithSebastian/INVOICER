@@ -301,8 +301,31 @@ class RecurringInvoiceService
         $newInvoice['tax'] = $recurringInvoice->tax;
         $newInvoice['total'] = $recurringInvoice->total;
         $newInvoice['customer_id'] = $recurringInvoice->customer_id;
-        $newInvoice['currency_id'] = $customer->currency_id;
+        $newInvoice['currency_id'] = $customer?->currency_id ?? $recurringInvoice->currency_id;
+        $newInvoice['is_walk_in'] = (bool) ($recurringInvoice->is_walk_in ?? false);
+        $newInvoice['customer_name'] = $recurringInvoice->customer_name;
+        $newInvoice['customer_email'] = $recurringInvoice->customer_email;
+        $newInvoice['customer_phone'] = $recurringInvoice->customer_phone;
+        $newInvoice['customer_billing_address'] = $recurringInvoice->customer_billing_address;
+        $newInvoice['customer_tax_id'] = $recurringInvoice->customer_tax_id;
+        $newInvoice['payment_method'] = $recurringInvoice->payment_method;
+        $newInvoice['payment_terms'] = $recurringInvoice->payment_terms;
+        $newInvoice['regularity'] = $recurringInvoice->regularity ?? $recurringInvoice->frequency;
+        $newInvoice['sender_pan_cin'] = $recurringInvoice->sender_pan_cin;
+        $newInvoice['document_label'] = $recurringInvoice->document_label;
+        $newInvoice['po_number'] = $recurringInvoice->po_number;
+        $newInvoice['reference_number'] = $recurringInvoice->reference_number;
+        $newInvoice['upi_id'] = $recurringInvoice->upi_id;
+        $newInvoice['amount_in_words'] = $recurringInvoice->amount_in_words;
+        $newInvoice['signatory_name'] = $recurringInvoice->signatory_name;
+        $newInvoice['signatory_designation'] = $recurringInvoice->signatory_designation;
+        $newInvoice['validity_note'] = $recurringInvoice->validity_note;
+        $newInvoice['footer_registration'] = $recurringInvoice->footer_registration;
+        $newInvoice['section_extra_fields'] = $recurringInvoice->section_extra_fields;
         $newInvoice['template_name'] = $recurringInvoice->template_name;
+        $newInvoice['signatory_id'] = $recurringInvoice->signatory_id;
+        $newInvoice['show_signature'] = $recurringInvoice->show_signature;
+        $newInvoice['show_seal'] = $recurringInvoice->show_seal;
         $newInvoice['due_amount'] = $recurringInvoice->total;
         $newInvoice['recurring_invoice_id'] = $recurringInvoice->id;
         $newInvoice['discount_val'] = $recurringInvoice->discount_val;
@@ -378,14 +401,23 @@ class RecurringInvoiceService
     {
         try {
             $customer = $invoice->customer;
+            $recipientEmail = $customer?->email ?? $invoice->customer_email;
+
+            if (! filled($recipientEmail)) {
+                return;
+            }
 
             $this->invoiceService->send($invoice, [
                 'body' => CompanySetting::getSetting('invoice_mail_body', $recurringInvoice->company_id),
                 'from' => config('mail.from.address'),
-                'to' => $customer->email,
+                'to' => $recipientEmail,
                 'subject' => trans('invoices')['new_invoice'],
                 'invoice' => $invoice->toArray(),
-                'customer' => $customer->toArray(),
+                'customer' => $customer?->toArray() ?? [
+                    'name' => $invoice->customer_name,
+                    'email' => $invoice->customer_email,
+                    'phone' => $invoice->customer_phone,
+                ],
                 'company' => Company::find($invoice->company_id),
             ]);
         } catch (Throwable $error) {
@@ -402,15 +434,20 @@ class RecurringInvoiceService
      *
      * @throws ValidationException
      */
-    private function checkTemplate(RecurringInvoice $recurringInvoice): Customer
+    private function checkTemplate(RecurringInvoice $recurringInvoice): ?Customer
     {
-        $customer = Customer::query()
-            ->where('company_id', $recurringInvoice->company_id)
-            ->find($recurringInvoice->customer_id);
+        $customer = $recurringInvoice->customer_id
+            ? Customer::query()
+                ->where('company_id', $recurringInvoice->company_id)
+                ->find($recurringInvoice->customer_id)
+            : null;
 
-        $this->ensure($customer !== null, 'recurring_invoice_customer_missing');
+        $hasWalkInCustomer = $recurringInvoice->customer_id === null
+            && filled($recurringInvoice->customer_name);
+
+        $this->ensure($customer !== null || $hasWalkInCustomer, 'recurring_invoice_customer_missing');
         $this->ensure(
-            $recurringInvoice->currency_id === null || (int) $customer->currency_id === (int) $recurringInvoice->currency_id,
+            $customer === null || $recurringInvoice->currency_id === null || (int) $customer->currency_id === (int) $recurringInvoice->currency_id,
             'recurring_invoice_currency_changed',
         );
 

@@ -1,5 +1,5 @@
 <template>
-  <div :class="mobileViewRow() ? 'grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3' : 'flex flex-wrap items-end justify-between gap-3 md:flex-nowrap md:gap-6'">
+  <div :class="mobileViewRow() ? 'grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 pb-4 border-b border-line-light md:pb-5' : 'flex flex-wrap items-end justify-between gap-3 pb-4 border-b border-line-light md:flex-nowrap md:gap-6 md:pb-5'">
     <div :class="mobileViewRow() ? 'col-span-2' : 'flex-1'" class="flex min-w-0 flex-col">
       <div v-if="title || $slots.leading" class="flex items-center min-w-0 gap-3">
         <slot name="leading" />

@@ -88,6 +88,7 @@
           >
             {{ invoiceData.customer.name }}
           </router-link>
+          <span v-else>{{ invoiceData.customer_name || '-' }}</span>
         </BaseStat>
         <BaseStat :label="$t('invoices.invoice_date')">
           {{ invoiceData.formatted_invoice_date }}

@@ -204,7 +204,7 @@ const modalTitle = computed(() => {
 })
 
 const modalData = computed(() => {
-  return modalStore.data as Record<string, unknown> | null
+  return modalStore.data as unknown as Record<string, unknown> | null
 })
 
 const rules = {
@@ -245,7 +245,7 @@ async function setInitialData() {
   }
 
   if (modalData.value) {
-    const customer = modalData.value.customer as Record<string, string> | undefined
+    const customer = modalData.value.customer as unknown as Record<string, string> | undefined
     if (customer) {
       paymentMailForm.to = customer.email
     }

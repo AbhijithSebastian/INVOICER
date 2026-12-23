@@ -12,7 +12,7 @@ import CustomFieldsGrid from './CustomFieldsGrid.vue'
 const props = withDefaults(
   defineProps<{
     type: string
-    store: Record<string, any>
+    store: any
     storeProp: string
     isEdit?: boolean
     isLoading?: boolean | null

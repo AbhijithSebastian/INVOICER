@@ -158,7 +158,9 @@ final class ModuleBundle
     private function moduleCollisions(): array
     {
         $problems = [];
-        foreach (glob(base_path('Modules').'/*', GLOB_ONLYDIR) ?: [] as $directory) {
+        $modulesRoot = rtrim((string) config('modules.paths.modules', base_path('Modules')), '/\\');
+
+        foreach (glob($modulesRoot.'/*', GLOB_ONLYDIR) ?: [] as $directory) {
             $other = basename($directory);
             if ($other === $this->name || preg_match('/^[A-Z][A-Za-z0-9]*$/', $other) !== 1 || ! self::declaresBundle($directory)) {
                 continue;

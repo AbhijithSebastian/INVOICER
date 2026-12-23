@@ -16,17 +16,16 @@ import { installationRoutes } from '../features/installation/routes'
 import dashboardRoutes from '../features/company/dashboard/routes'
 import customerRoutes from '../features/company/customers/routes'
 import { invoiceRoutes } from '../features/company/invoices/routes'
-// Disabled for billing-only mode:
-// import { estimateRoutes } from '../features/company/estimates/routes'
-// import { recurringInvoiceRoutes } from '../features/company/recurring-invoices/routes'
+import { estimateRoutes } from '../features/company/estimates/routes'
+import { recurringInvoiceRoutes } from '../features/company/recurring-invoices/routes'
 import { paymentRoutes } from '../features/company/payments/routes'
-// import { purchaseRoutes } from '../features/company/purchases/routes'
-// import { expenseRoutes } from '../features/company/expenses/routes'
+import { purchaseRoutes } from '../features/company/purchases/routes'
+import { expenseRoutes } from '../features/company/expenses/routes'
 import itemRoutes from '../features/company/items/routes'
-// import memberRoutes from '../features/company/members/routes'
+import memberRoutes from '../features/company/members/routes'
 import reportRoutes from '../features/company/reports/routes'
 import settingsRoutes from '../features/company/settings/routes'
-// import { notificationRoutes } from '../features/company/notifications/routes'
+import { notificationRoutes } from '../features/company/notifications/routes'
 
 // Guard
 import { authGuard } from './guards'
@@ -55,14 +54,21 @@ const companyChildren: RouteRecordRaw[] = [
   ...dashboardRoutes,
   ...customerRoutes,
   ...invoiceRoutes,
+  ...estimateRoutes,
+  ...recurringInvoiceRoutes,
   ...paymentRoutes,
+  ...purchaseRoutes,
+  ...expenseRoutes,
   ...itemRoutes,
   ...reportRoutes,
   ...settingsRoutes,
+  ...memberRoutes,
+  ...notificationRoutes,
   {
     path: 'templates',
     name: 'templates.index',
     component: InvoiceTemplateLibrary,
+    meta: { requiresAuth: true, isOwner: true },
   },
 ]
 

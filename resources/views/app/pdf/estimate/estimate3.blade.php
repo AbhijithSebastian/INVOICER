@@ -383,11 +383,16 @@
                     @if ($logo)
                         <img class="header-logo" style="height:50px" src="{{ \App\Platform\Pdf\Rendering\ImageUtils::toBase64Src($logo) }}" alt="Company Logo">
                     @else
-                        <h1 class="header-logo"> {{ $estimate->customer->company->name }} </h1>
+                        @if ($estimate->customer?->company ?? $estimate->company)
+                            <h1 class="header-logo"> {{ ($estimate->customer?->company ?? $estimate->company)->name }} </h1>
+                        @endif
                     @endif
                 </td>
                 <td width="50%" class="text-right company-address-container company-address">
                     {!! $company_address !!}
+                    @if(filled($estimate->sender_pan_cin))
+                        <div>PAN / CIN: {{ $estimate->sender_pan_cin }}</div>
+                    @endif
                 </td>
             </tr>
         </table>
@@ -403,9 +408,13 @@
                         <b>@lang('pdf_bill_to')</b> <br>
                         {!! $billing_address !!}
                     @endif
+                    @if ($estimate->customer && filled($estimate->customer_tax_id))
+                        <div>GSTIN: {{ $estimate->customer_tax_id }}</div>
+                    @endif
+                    @include('app.pdf.partials.section-extra-fields', ['document' => $estimate, 'section' => 'customer_details', 'mode' => 'lines'])
                 </div>
 
-                <div @if ($estimate->customer->billingaddress) class="shipping-address-container shipping-address" @else class="shipping-address-container--left shipping-address" @endif>
+                <div @if ($estimate->customer?->billingaddress || filled($estimate->customer_billing_address)) class="shipping-address-container shipping-address" @else class="shipping-address-container--left shipping-address" @endif>
                     @if ($shipping_address)
                         <b>@lang('pdf_ship_to')</b> <br>
                         {!! $shipping_address !!}
@@ -417,10 +426,21 @@
 
             <div class="estimate-details-container">
                 <table>
+                    @if(filled($estimate->document_label))
+                        <tr>
+                            <td colspan="2" class="attribute-value" style="font-weight: bold;">{{ $estimate->document_label }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td class="attribute-label">@lang('pdf_estimate_number')</td>
                         <td class="attribute-value"> &nbsp;{{ $estimate->estimate_number }}</td>
                     </tr>
+                    @if(filled($estimate->po_number) || filled($estimate->reference_number))
+                        <tr>
+                            <td class="attribute-label">PO / Ref No.</td>
+                            <td class="attribute-value"> &nbsp;{{ $estimate->po_number ?: $estimate->reference_number }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td class="attribute-label">@lang('pdf_estimate_date') </td>
                         <td class="attribute-value"> &nbsp;{{ $estimate->formattedEstimateDate }}</td>
@@ -430,9 +450,18 @@
                         <td class="attribute-value"> &nbsp;{{ $estimate->formattedExpiryDate }}</td>
                     </tr>
                     @include('app.pdf.partials.document-custom-fields', ['document' => $estimate])
+                    @include('app.pdf.partials.section-extra-fields', [
+                        'document' => $estimate,
+                        'section' => 'header_meta',
+                        'mode' => 'tr',
+                        'labelClass' => 'attribute-label',
+                        'valueClass' => 'attribute-value',
+                    ])
                 </table>
             </div>
             <div style="clear: both;"></div>
+
+            @include('app.pdf.partials.payment-regulatory', ['document' => $estimate])
 
             <div class="items-table-wrapper">
                 @include('app.pdf.estimate.partials.table')
@@ -445,7 +474,21 @@
                     </div>
                     {!! $notes !!}
                 @endif
+                @if (filled($estimate->validity_note))
+                    <div style="margin-top: 6px;">Validity / Payment Note: {{ $estimate->validity_note }}</div>
+                @endif
+                @include('app.pdf.partials.section-extra-fields', ['document' => $estimate, 'section' => 'terms_footer', 'mode' => 'lines'])
             </div>
+
+            @if(isset($signatory) || filled($estimate->signatory_name))
+                @include('app.pdf.partials.signatory')
+            @endif
+
+            @if(filled($estimate->footer_registration))
+                <div style="margin: 16px 30px 0 30px; font-size: 10px; color: #595959; border-top: 1px solid #e5e7eb; padding-top: 6px;">
+                    {{ $estimate->footer_registration }}
+                </div>
+            @endif
         </div>
     </div>
 </body>

@@ -4,26 +4,31 @@ namespace Database\Seeders;
 
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
+use App\Domains\Accounts\Models\User;
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Models\CustomField;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Receivables\Application\PaymentAllocationService;
 use App\Domains\Receivables\Models\Payment;
+use App\Domains\Sales\Application\SerialNumberService;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
+use App\Support\PublicToken;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class JovexaDemoSeeder extends Seeder
 {
     public function run(): void
     {
-        $company = Company::first();
+        $company = Company::where('name', 'Jovexa Softlabs')->first()
+            ?? User::where('email', 'admin@invoicer.com')->first()?->companies()->orderBy('companies.id')->first();
+
         if (! $company) {
-            $this->command?->error('No company found. Run DemoSeeder first.');
+            $this->command?->error('No target company found. Run DatabaseSeeder first.');
 
             return;
         }
@@ -39,13 +44,17 @@ class JovexaDemoSeeder extends Seeder
             ], $company->id);
         }
 
+        $addressData = [
+            'address_street_1' => 'SJCET Campus, Choondacherry',
+            'city' => 'Palai, Kottayam',
+            'state' => 'Kerala',
+            'zip' => '686579',
+        ];
+
         if ($company->address) {
-            $company->address->update([
-                'address_street_1' => 'SJCET Campus, Choondacherry',
-                'city' => 'Palai, Kottayam',
-                'state' => 'Kerala',
-                'zip' => '686579',
-            ]);
+            $company->address->update($addressData);
+        } else {
+            $company->address()->create($addressData);
         }
 
         // 2. Tax Type: GST (18%)
@@ -226,6 +235,8 @@ class JovexaDemoSeeder extends Seeder
 
         $createdInvoices = 0;
         $createdPayments = 0;
+        $currencyId = $inr?->id ?? $company->currency_id;
+        $creatorId = $company->owner_id;
 
         foreach ($invoiceSpecs as $index => $spec) {
             if (Invoice::where('company_id', $company->id)->where('invoice_number', $spec['number'])->exists()) {
@@ -239,7 +250,6 @@ class JovexaDemoSeeder extends Seeder
             $taxAmount = (int) round($subTotal * 0.18);
             $total = $subTotal + $taxAmount;
             $paidAmount = (int) round($total * $spec['paid_ratio']);
-            $dueAmount = max(0, $total - $paidAmount);
 
             $invoice = Invoice::create([
                 'company_id' => $company->id,
@@ -250,26 +260,43 @@ class JovexaDemoSeeder extends Seeder
                 'due_date' => $spec['due_date']->format('Y-m-d'),
                 'status' => $spec['status'],
                 'paid_status' => $spec['paid_status'],
+                'type' => Invoice::TYPE_INVOICE,
                 'sub_total' => $subTotal,
                 'tax' => $taxAmount,
                 'total' => $total,
-                'due_amount' => $dueAmount,
+                'due_amount' => $total,
                 'discount' => 0,
                 'discount_type' => 'fixed',
                 'discount_val' => 0,
                 'tax_per_item' => 'NO',
+                'tax_included' => false,
                 'discount_per_item' => 'NO',
+                'sent' => $spec['status'] !== Invoice::STATUS_DRAFT,
+                'viewed' => false,
+                'overdue' => $spec['due_date']->isPast() && $spec['paid_ratio'] < 1.0 && $spec['status'] !== Invoice::STATUS_DRAFT,
                 'notes' => 'Jovexa Softlabs — Backed by SJCET, Palai. Thank you for your business.',
-                'unique_hash' => Str::random(20),
-                'template_name' => 'invoice4',
-                'currency_id' => $inr?->id ?? $company->currency_id,
+                'unique_hash' => PublicToken::make(),
+                'template_name' => 'original_template',
+                'currency_id' => $currencyId,
                 'exchange_rate' => 1,
                 'base_sub_total' => $subTotal,
                 'base_tax' => $taxAmount,
                 'base_total' => $total,
-                'base_due_amount' => $dueAmount,
+                'base_due_amount' => $total,
                 'base_discount_val' => 0,
+                'creator_id' => $creatorId,
             ]);
+
+            $serial = (new SerialNumberService)
+                ->setModel($invoice)
+                ->setCompany($invoice->company_id)
+                ->setCustomer($invoice->customer_id)
+                ->setSequenceScope(['type' => Invoice::TYPE_INVOICE])
+                ->setNextNumbers();
+
+            $invoice->sequence_number = $serial->nextSequenceNumber;
+            $invoice->customer_sequence_number = $serial->nextCustomerSequenceNumber;
+            $invoice->saveQuietly();
             $createdInvoices++;
 
             foreach ($spec['items'] as [$item, $qty, $desc]) {
@@ -316,18 +343,35 @@ class JovexaDemoSeeder extends Seeder
             }
 
             if ($paidAmount > 0) {
-                Payment::create([
+                $payment = Payment::withoutEvents(fn () => Payment::create([
                     'company_id' => $company->id,
                     'customer_id' => $spec['customer']->id,
                     'payment_number' => 'PAY-2026-00'.($index + 1),
                     'payment_date' => $spec['date']->copy()->addDays(5)->format('Y-m-d'),
                     'amount' => $paidAmount,
-                    'currency_id' => $inr?->id ?? $company->currency_id,
+                    'currency_id' => $currencyId,
                     'exchange_rate' => 1,
                     'base_amount' => $paidAmount,
                     'notes' => 'Payment received for '.$spec['number'].' — Jovexa Softlabs',
-                    'unique_hash' => Str::random(20),
-                ]);
+                    'unique_hash' => PublicToken::make(),
+                    'creator_id' => $creatorId,
+                ]));
+
+                $paymentSerial = (new SerialNumberService)
+                    ->setModel($payment)
+                    ->setCompany($payment->company_id)
+                    ->setCustomer($payment->customer_id)
+                    ->setNextNumbers();
+
+                $payment->sequence_number = $paymentSerial->nextSequenceNumber;
+                $payment->customer_sequence_number = $paymentSerial->nextCustomerSequenceNumber;
+                Payment::withoutEvents(fn () => $payment->save());
+
+                app(PaymentAllocationService::class)->replace($payment, [[
+                    'invoice_id' => $invoice->id,
+                    'amount' => $paidAmount,
+                ]]);
+
                 $createdPayments++;
             }
         }

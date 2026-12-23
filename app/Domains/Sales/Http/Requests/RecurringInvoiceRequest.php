@@ -5,6 +5,7 @@ namespace App\Domains\Sales\Http\Requests;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
+use App\Domains\Sales\Application\Composition\DocumentAttributeHelpers;
 use App\Domains\Sales\Models\RecurringInvoice;
 use App\Rules\BelongsToCompany;
 use App\Rules\CronFrequency;
@@ -26,6 +27,7 @@ use Illuminate\Validation\Validator;
 class RecurringInvoiceRequest extends FormRequest
 {
     use Concerns\ValidatesDocumentTaxPlaceholders;
+    use Concerns\ValidatesExtendedDocumentFields;
     use ValidatesCustomFields;
 
     /**
@@ -59,9 +61,10 @@ class RecurringInvoiceRequest extends FormRequest
                 'boolean',
             ],
             'customer_id' => [
-                'required',
+                'nullable',
                 'integer',
-                Rule::exists('customers', 'id')->where('company_id', $this->header('company')),
+                Rule::requiredIf(fn () => $this->customerIdRequired()),
+                new BelongsToCompany('customers', $this->header('company')),
             ],
             'exchange_rate' => [
                 'nullable',
@@ -128,12 +131,15 @@ class RecurringInvoiceRequest extends FormRequest
             'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             'taxes' => ['sometimes', 'array'],
             'taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
+            ...$this->extendedDocumentRules(),
         ];
 
         // A contact billed in some other currency than the company's turns the
         // otherwise optional rate into a hard requirement. Only the company's
         // own contacts count; customer_id refuses any other.
-        $contact = Customer::query()->where('company_id', $this->header('company'))->find($this->customer_id);
+        $contact = $this->customer_id
+            ? Customer::query()->where('company_id', $this->header('company'))->find($this->customer_id)
+            : null;
 
         if ($contact && $homeCurrency && (string) $contact->currency_id !== $homeCurrency) {
             $rules['exchange_rate'] = [
@@ -174,7 +180,7 @@ class RecurringInvoiceRequest extends FormRequest
         $companyCurrency = CompanySetting::getSetting('currency', $company);
         $submittedCurrency = $this->currency_id;
         $rate = $companyCurrency != $submittedCurrency ? $this->exchange_rate : 1;
-        $contactCurrency = Customer::find($this->customer_id)->currency_id;
+        $contactCurrency = DocumentAttributeHelpers::resolveCurrencyId($this->customer_id, $submittedCurrency, $company);
 
         $nextRun = RecurringInvoice::getNextInvoiceDate(
             $this->frequency,
@@ -195,7 +201,7 @@ class RecurringInvoiceRequest extends FormRequest
             $perItemDiscount
         );
 
-        $submitted = collect($this->withoutCustomFields($this->except('items', 'taxes')));
+        $submitted = collect(DocumentAttributeHelpers::cleanInput($this->withoutCustomFields($this->except('items', 'taxes'))));
 
         return $submitted
             ->merge([

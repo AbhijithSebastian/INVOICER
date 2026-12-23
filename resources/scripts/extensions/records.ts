@@ -34,7 +34,7 @@ export function toEntityRecord(entity: ExtensionEntity, raw: unknown): EntityRec
     return null
   }
 
-  const record = raw as Record<string, unknown>
+  const record = raw as unknown as Record<string, unknown>
   const text = (field: string | undefined): string | null =>
     field !== undefined && typeof record[field] === 'string' ? (record[field] as string) : null
   const number = (field: string | undefined): number | null =>

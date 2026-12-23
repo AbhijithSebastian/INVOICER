@@ -1,5 +1,5 @@
 <template>
-  <router-link v-bind="$attrs" :class="containerClass">
+  <router-link v-bind="$attrs as any" :class="containerClass">
     <span v-if="hasIconSlot" class="me-3">
       <slot name="icon" />
     </span>

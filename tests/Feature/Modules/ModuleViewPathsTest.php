@@ -14,7 +14,7 @@ afterEach(function () {
 });
 
 test('a module that ships no views does not stop the views from being cached', function () {
-    $missing = base_path('Modules/Viewless/resources/views');
+    $missing = modules_path('Viewless/resources/views');
     View::addNamespace('viewless', $missing);
 
     app()->getProvider(ModuleServiceProvider::class)->dropMissingModuleViewPaths();

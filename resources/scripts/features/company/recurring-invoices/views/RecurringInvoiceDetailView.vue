@@ -100,6 +100,11 @@
                 {{ recurringInvoice.customer.name }}
               </router-link>
             </BaseDescriptionListItem>
+            <BaseDescriptionListItem
+              v-else-if="recurringInvoice.customer_name"
+              :label="$t('invoices.customer')"
+              :value="recurringInvoice.customer_name"
+            />
 
             <BaseDescriptionListItem
               v-if="recurringInvoice.limit_by !== 'NONE'"

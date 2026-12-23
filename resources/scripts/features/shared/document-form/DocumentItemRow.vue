@@ -78,6 +78,15 @@
       </label>
     </div>
 
+    <label class="flex flex-col gap-1.5 min-w-0">
+      <span class="text-xs font-medium text-muted">{{ $t('document_form.hsn_sac') }}</span>
+      <BaseInput
+        v-model="hsnSac"
+        :placeholder="$t('document_form.hsn_sac_example')"
+        :content-loading="loading"
+      />
+    </label>
+
     <!-- Discount, taxes and custom fields stay folded away until needed -->
     <template v-if="hasOptions">
       <button
@@ -209,19 +218,27 @@
                 >
                   <DragIcon aria-hidden="true" />
                 </button>
-                <BaseItemSelect
-                  type="Invoice"
-                  :item="itemData"
-                  :invalid="v$.name.$error"
-                  :invalid-description="v$.description.$error"
-                  :taxes="itemData.taxes"
-                  :index="index"
-                  :store-prop="storeProp"
-                  :store="store"
-                  @search="searchVal"
-                  @select="onSelectItem"
-                  @update:description="updateItemAttribute('description', $event)"
-                />
+                <div class="flex flex-col w-full">
+                  <BaseItemSelect
+                    type="Invoice"
+                    :item="itemData"
+                    :invalid="v$.name.$error"
+                    :invalid-description="v$.description.$error"
+                    :taxes="itemData.taxes"
+                    :index="index"
+                    :store-prop="storeProp"
+                    :store="store"
+                    @search="searchVal"
+                    @select="onSelectItem"
+                    @update:description="updateItemAttribute('description', $event)"
+                  />
+                  <BaseInput
+                    v-model="hsnSac"
+                    :placeholder="$t('document_form.hsn_sac_placeholder')"
+                    class="mt-2"
+                    :content-loading="loading"
+                  />
+                </div>
               </div>
             </td>
 
@@ -418,7 +435,7 @@ import type { TaxType } from '../../../types/domain/tax'
 import type { DocumentItem, DocumentFormData, DocumentTax } from './use-document-calculations'
 
 interface Props {
-  store: Record<string, unknown> & {
+  store: any & {
     removeItem: (index: number) => void
     updateItem: (data: Record<string, unknown>) => void
     $patch: (fn: (state: Record<string, unknown>) => void) => void
@@ -465,7 +482,7 @@ const formData = computed<DocumentFormData>(() => {
 })
 
 const currencySymbol = computed<string>(() => {
-  const curr = props.currency as Record<string, unknown>
+  const curr = props.currency as unknown as Record<string, unknown>
   return (curr?.symbol as string) ?? '$'
 })
 
@@ -473,6 +490,13 @@ const quantity = computed<number>({
   get: () => props.itemData.quantity,
   set: (newValue: number) => {
     updateItemAttribute('quantity', parseFloat(String(newValue)))
+  },
+})
+
+const hsnSac = computed<string>({
+  get: () => String(props.itemData.hsn_sac ?? ''),
+  set: (newValue: string) => {
+    updateItemAttribute('hsn_sac', newValue || null)
   },
 })
 
@@ -583,7 +607,7 @@ const totalTax = computed<number>(() => totalSimpleTax.value + totalCompoundTax.
 const companyCurrency = computed(() => companyStore.selectedCompanyCurrency)
 
 const showBaseCurrencyEquivalent = computed<boolean>(() => {
-  return !!(formData.value.exchange_rate && (props.store as Record<string, unknown>).showExchangeRate)
+  return !!(formData.value.exchange_rate && (props.store as unknown as Record<string, unknown>).showExchangeRate)
 })
 
 const baseCurrencyTotal = computed<number>(() => {
@@ -626,7 +650,7 @@ const v$ = useVuelidate(
 function updateTax(data: { index: number; item: DocumentTax }): void {
   props.store.$patch((state: Record<string, unknown>) => {
     const form = state[props.storeProp] as DocumentFormData
-    form.items[props.index].taxes![data.index] = data.item
+    form.items[props.index].taxes![data.index] = data.item as any
   })
 
   const itemTaxes = props.itemData.taxes ?? []
@@ -636,11 +660,11 @@ function updateTax(data: { index: number; item: DocumentTax }): void {
     props.store.$patch((state: Record<string, unknown>) => {
       const form = state[props.storeProp] as DocumentFormData
       form.items[props.index].taxes!.push({
-        id: generateClientId(),
+        id: generateClientId() as any,
         tax_type_id: 0,
         name: '',
         amount: 0,
-        percent: null,
+        percent: null as any,
         calculation_type: null,
         fixed_amount: 0,
         compound_tax: false,
@@ -718,7 +742,7 @@ function onSelectItem(itm: Record<string, unknown>): void {
     item.description = (itm.description as string | null) ?? null
 
     if (itm.unit) {
-      item.unit_name = (itm.unit as Record<string, string>).name
+      item.unit_name = (itm.unit as unknown as Record<string, string>).name
     }
 
     if (form.tax_per_item === 'YES' && itm.taxes) {
@@ -777,7 +801,7 @@ function syncItemToStore(): void {
 function updateItemAttribute(attribute: string, value: unknown): void {
   props.store.$patch((state: Record<string, unknown>) => {
     const form = state[props.storeProp] as DocumentFormData
-    ;(form.items[props.index] as Record<string, unknown>)[attribute] = value
+    ;(form.items[props.index] as unknown as Record<string, unknown>)[attribute] = value
   })
 
   syncItemToStore()

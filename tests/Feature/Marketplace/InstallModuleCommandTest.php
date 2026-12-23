@@ -13,14 +13,14 @@ use Tests\Support\ModuleBundleFixture;
  */
 
 afterEach(function () {
-    File::deleteDirectory(base_path('Modules/LocalBundled'));
-    File::deleteDirectory(base_path('Modules/LocalFiles'));
+    File::deleteDirectory(modules_path('LocalBundled'));
+    File::deleteDirectory(modules_path('LocalFiles'));
 });
 
 it('refuses a bundled module that has not been bundled', function () {
     config(['invoiceshelf.marketplace.module_api_version' => '1.4.0']);
-    ModuleBundleFixture::write(base_path('Modules/LocalBundled'), ['sample/local' => []]);
-    File::deleteDirectory(base_path('Modules/LocalBundled/bundle'));
+    ModuleBundleFixture::write(modules_path('LocalBundled'), ['sample/local' => []]);
+    File::deleteDirectory(modules_path('LocalBundled/bundle'));
 
     expect(Artisan::call('install:module', ['module' => 'LocalBundled', 'version' => '1.0.0']))->toBe(1)
         ->and(Artisan::output())->toContain('run invoiceshelf-module bundle')
@@ -29,7 +29,7 @@ it('refuses a bundled module that has not been bundled', function () {
 
 it('installs a bundled module whose bundle fits', function () {
     config(['invoiceshelf.marketplace.module_api_version' => '1.4.0']);
-    ModuleBundleFixture::write(base_path('Modules/LocalBundled'), ['sample/local' => ['classes' => ['Sample\\Local\\Thing']]]);
+    ModuleBundleFixture::write(modules_path('LocalBundled'), ['sample/local' => ['classes' => ['Sample\\Local\\Thing']]]);
     ModuleRuntimeAutoloader::register('LocalBundled'); // bootstrap ran before the module was copied in
 
     expect(Artisan::call('install:module', ['module' => 'LocalBundled', 'version' => '1.0.0']))->toBe(0)
@@ -39,7 +39,7 @@ it('installs a bundled module whose bundle fits', function () {
 
 it('runs a bundled module\'s files entries once the module is registered as enabled', function () {
     config(['invoiceshelf.marketplace.module_api_version' => '1.4.0']);
-    ModuleBundleFixture::write(base_path('Modules/LocalFiles'), ['sample/local-helpers' => []], files: [
+    ModuleBundleFixture::write(modules_path('LocalFiles'), ['sample/local-helpers' => []], files: [
         'sample/local-helpers/src/functions.php' => "<?php\n\nnamespace Sample\\LocalHelpers;\n\nfunction ready(): bool\n{\n    return true;\n}\n",
     ]);
     ModuleRuntimeAutoloader::register('LocalFiles');

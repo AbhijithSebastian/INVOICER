@@ -37,8 +37,8 @@ beforeEach(function () {
 
 afterEach(function () {
     Registry::flush();
-    File::deleteDirectory(base_path('Modules/AbilitySync'));
-    File::deleteDirectory(base_path('Modules/.backups'));
+    File::deleteDirectory(modules_path('AbilitySync'));
+    File::deleteDirectory(modules_path('.backups'));
 });
 
 it('grants a module ability to every company owner when the module is enabled', function () {
@@ -174,7 +174,7 @@ it('writes the manifest slug and grants through the installer path', function ()
  */
 function abilitySyncFiles(): void
 {
-    $path = base_path('Modules/AbilitySync');
+    $path = modules_path('AbilitySync');
     File::ensureDirectoryExists($path.'/app/Providers');
     File::ensureDirectoryExists($path.'/database/migrations');
 

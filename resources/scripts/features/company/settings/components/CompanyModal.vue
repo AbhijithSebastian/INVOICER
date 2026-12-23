@@ -65,8 +65,8 @@ async function getInitials(): Promise<void> {
 
   newCompanyForm.currency = companyStore.selectedCompanyCurrency?.id ?? ''
   newCompanyForm.address.country_id =
-    (companyStore.selectedCompany as Record<string, unknown>)?.address
-      ? ((companyStore.selectedCompany as Record<string, unknown>).address as Record<string, unknown>)?.country_id as number | null
+    (companyStore.selectedCompany as unknown as Record<string, unknown>)?.address
+      ? ((companyStore.selectedCompany as unknown as Record<string, unknown>).address as unknown as Record<string, unknown>)?.country_id as number | null
       : null
 
   isFetchingInitialData.value = false

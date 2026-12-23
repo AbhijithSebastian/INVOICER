@@ -75,7 +75,7 @@ export const useGlobalStore = defineStore('global', () => {
     if (!hasTemplates && filtered.length > 0) {
       filtered.push({
         name: 'templates',
-        title: 'Templates',
+        title: 'navigation.templates',
         link: '/admin/templates',
         route: 'templates.index',
         icon: 'DocumentTextIcon',
@@ -149,7 +149,7 @@ export const useGlobalStore = defineStore('global', () => {
       const userLang = userStore.currentUserSettings.language
       const uiLanguage =
         (userLang && userLang !== 'default' ? userLang : '') ||
-        (response.current_company_settings as Record<string, string>)?.language ||
+        (response.current_company_settings as unknown as Record<string, string>)?.language ||
         'en'
       await window.loadLanguage?.(uiLanguage)
 
@@ -191,18 +191,18 @@ export const useGlobalStore = defineStore('global', () => {
     try {
       const response = await settingService.getConfig(params)
 
-      if ((response as Record<string, unknown>).languages) {
-        languages.value = (response as Record<string, unknown>).languages as Array<{
+      if ((response as unknown as Record<string, unknown>).languages) {
+        languages.value = (response as unknown as Record<string, unknown>).languages as Array<{
           code: string
           name: string
         }>
-      } else if ((response as Record<string, unknown>).fiscal_years) {
-        fiscalYears.value = (response as Record<string, unknown>).fiscal_years as Array<{
+      } else if ((response as unknown as Record<string, unknown>).fiscal_years) {
+        fiscalYears.value = (response as unknown as Record<string, unknown>).fiscal_years as Array<{
           key: string
           value: string
         }>
-      } else if ((response as Record<string, unknown>).unit_codes) {
-        unitCodes.value = (response as Record<string, unknown>).unit_codes as Array<{
+      } else if ((response as unknown as Record<string, unknown>).unit_codes) {
+        unitCodes.value = (response as unknown as Record<string, unknown>).unit_codes as Array<{
           key: string
           value: string
         }>

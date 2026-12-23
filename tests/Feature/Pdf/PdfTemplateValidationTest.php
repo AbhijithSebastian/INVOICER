@@ -23,13 +23,22 @@ beforeEach(function () {
     Sanctum::actingAs($user, ['*']);
 });
 
-test('the rule accepts a template the picker offers', function () {
+test('the rule accepts the template the picker offers', function () {
+    $validator = Validator::make(
+        ['template_name' => 'original_template'],
+        ['template_name' => [new PdfTemplateExists('invoice')]]
+    );
+
+    expect($validator->fails())->toBeFalse();
+});
+
+test('the rule rejects legacy invoice templates that are no longer offered', function () {
     $validator = Validator::make(
         ['template_name' => 'invoice1'],
         ['template_name' => [new PdfTemplateExists('invoice')]]
     );
 
-    expect($validator->fails())->toBeFalse();
+    expect($validator->fails())->toBeTrue();
 });
 
 test('the rule rejects a template that does not exist', function () {

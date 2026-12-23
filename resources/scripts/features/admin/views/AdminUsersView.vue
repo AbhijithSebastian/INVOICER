@@ -234,7 +234,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<TableResult> {
     email: filters.email || '',
     phone: filters.phone || '',
     orderByField: sort.fieldName || 'created_at',
-    orderBy: sort.order || 'desc',
+    orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
   }
 

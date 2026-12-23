@@ -7,6 +7,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
 use App\Domains\Metadata\Models\CustomField;
+use App\Domains\Sales\Application\Composition\DocumentAttributeHelpers;
 use App\Domains\Sales\Contracts\DocumentExchangeRateRecorder;
 use App\Domains\Sales\Contracts\InvoiceEmailSender;
 use App\Domains\Sales\Contracts\InvoicePdfAttachments;
@@ -59,7 +60,7 @@ class InvoiceService implements InvoicePdfDataProvider
         ?array $taxes = null,
         ?iterable $customFields = null,
     ): Invoice {
-        $invoice = Invoice::create($attributes);
+        $invoice = Invoice::create(DocumentAttributeHelpers::stripActionKeys($attributes));
 
         $serial = (new SerialNumberService)
             ->setCompany($invoice->company_id)
@@ -140,7 +141,7 @@ class InvoiceService implements InvoicePdfDataProvider
         $attributes['base_due_amount'] = MoneyConversion::toBaseMinor($attributes['due_amount'], $attributes['exchange_rate']);
         $attributes['customer_sequence_number'] = $serial->nextCustomerSequenceNumber;
 
-        $invoice->update($attributes);
+        $invoice->update(DocumentAttributeHelpers::stripActionKeys($attributes));
 
         $statusData = $invoice->getInvoiceStatusByAmount($attributes['due_amount']);
         if (! empty($statusData)) {
@@ -233,7 +234,11 @@ class InvoiceService implements InvoicePdfDataProvider
     public function sendInvoiceData(Invoice $invoice, array $data): array
     {
         $data['invoice'] = $invoice->toArray();
-        $data['customer'] = $invoice->customer->toArray();
+        $data['customer'] = $invoice->customer?->toArray() ?? [
+            'name' => $invoice->customer_name,
+            'email' => $invoice->customer_email,
+            'phone' => $invoice->customer_phone,
+        ];
         $data['company'] = Company::find($invoice->company_id);
         $data['subject'] = $invoice->getEmailString($data['subject']);
         $data['body'] = $invoice->getEmailString($data['body']);
@@ -343,7 +348,17 @@ class InvoiceService implements InvoicePdfDataProvider
 
         $paymentLink = $this->paymentLinks->forInvoice($invoice);
 
-        $signatory = $this->signatories->active((string) $invoice->company_id);
+        $signatory = $invoice->signatory_id
+            ? $this->signatories->find((string) $invoice->company_id, (string) $invoice->signatory_id)
+            : null;
+        $signatory ??= $this->signatories->active((string) $invoice->company_id);
+
+        if ($signatory && ($invoice->show_signature !== null || $invoice->show_seal !== null)) {
+            $signatory = $signatory->withDisplay(
+                $invoice->show_signature === null ? null : (bool) $invoice->show_signature,
+                $invoice->show_seal === null ? null : (bool) $invoice->show_seal,
+            );
+        }
 
         View::share([
             'invoice' => $invoice,

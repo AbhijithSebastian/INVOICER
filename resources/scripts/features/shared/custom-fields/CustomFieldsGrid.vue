@@ -5,7 +5,7 @@ import { useCustomFields } from './use-custom-fields'
 
 const props = withDefaults(
   defineProps<{
-    store: Record<string, any>
+    store: any
     storeProp: string
     isEdit?: boolean
     type: string

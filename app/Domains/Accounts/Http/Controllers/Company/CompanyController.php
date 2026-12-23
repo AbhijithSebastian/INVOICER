@@ -84,6 +84,7 @@ class CompanyController extends Controller
 
         return response()->json([
             'success' => true,
+            'data' => new CompanyResource($company->refresh()),
         ]);
     }
 

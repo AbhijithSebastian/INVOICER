@@ -66,6 +66,17 @@ export interface InvoiceTemplatesResponse {
   invoiceTemplates: InvoiceTemplate[]
 }
 
+export interface InvoiceSignatoryOption {
+  id: string
+  name: string
+  designation?: string
+  enabled: boolean
+  show_signature: boolean
+  show_seal: boolean
+  signature?: string | null
+  seal?: string | null
+}
+
 export const invoiceService = {
   async list(params?: InvoiceListParams): Promise<InvoiceListResponse> {
     const { data } = await client.get(API.INVOICES, { params })
@@ -136,6 +147,11 @@ export const invoiceService = {
 
   async getTemplates(): Promise<InvoiceTemplatesResponse> {
     const { data } = await client.get(API.INVOICE_TEMPLATES)
+    return data
+  },
+
+  async getSignatories(): Promise<{ signatories: InvoiceSignatoryOption[] }> {
+    const { data } = await client.get(API.INVOICE_SIGNATORIES)
     return data
   },
 }

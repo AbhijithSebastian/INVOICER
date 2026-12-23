@@ -28,7 +28,7 @@ class ModuleRuntimeAutoloader
      */
     public static function registerInstalledModules(?string $modulesPath = null): void
     {
-        $modulesPath ??= dirname(__DIR__, 4).'/Modules';
+        $modulesPath ??= self::defaultModulesPath();
 
         if (! is_dir($modulesPath)) {
             return;
@@ -47,7 +47,7 @@ class ModuleRuntimeAutoloader
 
     public static function register(string $name, ?string $modulesPath = null): void
     {
-        $modulesPath ??= dirname(__DIR__, 4).'/Modules';
+        $modulesPath ??= self::defaultModulesPath();
         $prefix = "Modules\\{$name}\\";
         $base = rtrim($modulesPath, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$name.DIRECTORY_SEPARATOR.'app'.DIRECTORY_SEPARATOR;
         $registration = $prefix.$base;
@@ -93,7 +93,7 @@ class ModuleRuntimeAutoloader
             @opcache_invalidate($classmap, true);
         }
 
-        self::registerBundle($name, $modulesPath ?? dirname(__DIR__, 4).'/Modules');
+        self::registerBundle($name, $modulesPath ?? self::defaultModulesPath());
     }
 
     /**
@@ -108,7 +108,7 @@ class ModuleRuntimeAutoloader
             return;
         }
 
-        $bundle = rtrim($modulesPath ?? dirname(__DIR__, 4).'/Modules', DIRECTORY_SEPARATOR).'/'.$name.'/bundle';
+        $bundle = rtrim($modulesPath ?? self::defaultModulesPath(), DIRECTORY_SEPARATOR).'/'.$name.'/bundle';
         $manifest = is_file($bundle.'/bundle.json') ? json_decode((string) file_get_contents($bundle.'/bundle.json'), true) : null;
         $files = is_array($manifest) && is_array($manifest['files'] ?? null) ? $manifest['files'] : [];
 
@@ -147,6 +147,17 @@ class ModuleRuntimeAutoloader
                 return;
             }
         }
+    }
+
+    private static function defaultModulesPath(): string
+    {
+        $configured = getenv('MODULES_PATH');
+
+        if (is_string($configured) && $configured !== '') {
+            return $configured;
+        }
+
+        return dirname(__DIR__, 4).'/Modules';
     }
 
     private static function registerBundle(string $name, string $modulesPath): void

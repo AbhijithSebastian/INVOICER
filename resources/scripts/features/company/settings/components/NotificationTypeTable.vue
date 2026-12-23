@@ -41,7 +41,7 @@ const gridStyle = computed<string>(
 )
 
 function value(row: Row, key: string): boolean {
-  return Boolean((row as Record<string, unknown>)[key])
+  return Boolean((row as unknown as Record<string, unknown>)[key])
 }
 
 function disabled(row: Row, key: string): boolean {

@@ -4,7 +4,7 @@ import type { Company } from './company'
 import type { Currency } from './currency'
 import type { Tax } from './tax'
 import type { CustomFieldValue } from './custom-field'
-import type { DiscountType } from './invoice'
+import type { DiscountType, SectionExtraFieldsMap } from './invoice'
 
 export enum EstimateStatus {
   DRAFT = 'DRAFT',
@@ -19,6 +19,7 @@ export interface EstimateItem {
   id: number | string
   name: string
   description: string | null
+  hsn_sac?: string | null
   discount_type: DiscountType
   quantity: number
   unit_name: string | null
@@ -59,7 +60,29 @@ export interface Estimate {
   unique_hash: string
   creator_id: number
   template_name: string | null
-  customer_id: number
+  signatory_id?: string | null
+  show_signature?: boolean | null
+  show_seal?: boolean | null
+  customer_id: number | null
+  is_walk_in?: boolean
+  customer_name?: string | null
+  customer_email?: string | null
+  customer_phone?: string | null
+  customer_billing_address?: string | null
+  customer_tax_id?: string | null
+  payment_method?: string | null
+  payment_terms?: string | null
+  regularity?: string | null
+  sender_pan_cin?: string | null
+  document_label?: string | null
+  po_number?: string | null
+  upi_id?: string | null
+  amount_in_words?: string | null
+  signatory_name?: string | null
+  signatory_designation?: string | null
+  validity_note?: string | null
+  footer_registration?: string | null
+  section_extra_fields?: SectionExtraFieldsMap | null
   exchange_rate: number
   base_discount_val: number
   base_sub_total: number
@@ -86,7 +109,29 @@ export interface CreateEstimatePayload {
   expiry_date: string
   estimate_number: string
   reference_number?: string | null
-  customer_id: number
+  customer_id: number | null
+  is_walk_in?: boolean
+  customer_name?: string | null
+  customer_email?: string | null
+  customer_phone?: string | null
+  customer_billing_address?: string | null
+  customer_tax_id?: string | null
+  payment_method?: string | null
+  payment_terms?: string | null
+  regularity?: string | null
+  sender_pan_cin?: string | null
+  document_label?: string | null
+  po_number?: string | null
+  upi_id?: string | null
+  amount_in_words?: string | null
+  signatory_id?: string | null
+  show_signature?: boolean | null
+  show_seal?: boolean | null
+  signatory_name?: string | null
+  signatory_designation?: string | null
+  validity_note?: string | null
+  footer_registration?: string | null
+  section_extra_fields?: SectionExtraFieldsMap | null
   template_name?: string | null
   notes?: string | null
   discount_type?: DiscountType
@@ -107,6 +152,7 @@ export interface CreateEstimateItemPayload {
   item_id?: number | null
   name: string
   description?: string | null
+  hsn_sac?: string | null
   quantity: number
   price: number
   discount_type?: DiscountType

@@ -7,7 +7,6 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Sales\Models\Estimate;
 use App\Support\DocumentTotals;
 use App\Support\MoneyConversion;
-use Illuminate\Support\Arr;
 
 /**
  * The stored attributes of an estimate, built from what the estimate form
@@ -42,7 +41,9 @@ final class EstimateAttributes
             $perItemDiscount
         );
 
-        return array_merge(Arr::except($input, ['items', 'taxes', 'customFields']), [
+        $cleaned = DocumentAttributeHelpers::cleanInput($input);
+
+        return array_merge($cleaned, [
             'creator_id' => $creatorId,
             'status' => array_key_exists('estimateSend', $input) ? Estimate::STATUS_SENT : Estimate::STATUS_DRAFT,
             'company_id' => $companyId,
@@ -56,7 +57,11 @@ final class EstimateAttributes
             'base_sub_total' => MoneyConversion::toBaseMinor($sums['sub_total'], $rate),
             'base_total' => MoneyConversion::toBaseMinor($sums['total'], $rate),
             'base_tax' => MoneyConversion::toBaseMinor($sums['tax'], $rate),
-            'currency_id' => Customer::find($input['customer_id'] ?? null)->currency_id,
+            'currency_id' => DocumentAttributeHelpers::resolveCurrencyId(
+                $cleaned['customer_id'] ?? null,
+                $input['currency_id'] ?? null,
+                $companyId,
+            ),
         ]);
     }
 }

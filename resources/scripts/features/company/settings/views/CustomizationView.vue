@@ -5,7 +5,6 @@ import EstimatesTab from '@/scripts/features/company/settings/components/Estimat
 import PaymentsTab from '@/scripts/features/company/settings/components/PaymentsTab.vue'
 import ItemsTab from '@/scripts/features/company/settings/components/ItemsTab.vue'
 import InvoiceTemplateLibrary from '@/scripts/features/company/settings/components/InvoiceTemplateLibrary.vue'
-import SignatoryManager from '@/scripts/features/company/settings/components/SignatoryManager.vue'
 
 provide('utils', {
   mergeSettings(target: Record<string, unknown>, source: Record<string, unknown>): void {
@@ -52,6 +51,5 @@ provide('utils', {
       </BaseTabGroup>
     </BaseCard>
     <InvoiceTemplateLibrary />
-    <SignatoryManager />
   </div>
 </template>

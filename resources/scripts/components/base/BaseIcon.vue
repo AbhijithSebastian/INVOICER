@@ -1,6 +1,6 @@
 <template>
   <component
-    :is="heroIcons[name]"
+    :is="(heroIcons as Record<string, Component>)[name]"
     v-if="isLoaded"
     class="h-5 w-5"
     :class="MIRRORED.has(name) ? 'rtl:-scale-x-100' : ''"

@@ -261,7 +261,7 @@ export const useItemStore = defineStore('item', () => {
     }
   }
 
-  async function fetchItemUnits(params?: { limit?: string | number; search?: string }): Promise<{ data: { data: Unit[] } }> {
+  async function fetchItemUnits(params?: { limit?: number | 'all'; search?: string }): Promise<{ data: { data: Unit[] } }> {
     try {
       const response = await itemService.listUnits(params)
       itemUnits.value = response.data as unknown as Unit[]

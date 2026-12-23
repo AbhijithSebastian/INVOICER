@@ -3,6 +3,7 @@ import { useNotificationStore } from '../../../stores/notification.store'
 import { useCompanyStore } from '../../../stores/company.store'
 import { useUserStore } from '../../../stores/user.store'
 import { estimateService } from '../../../api/services/estimate.service'
+import { invoiceService, type InvoiceSignatoryOption } from '../../../api/services/invoice.service'
 import type {
   EstimateListParams,
   EstimateListResponse,
@@ -10,8 +11,8 @@ import type {
   EstimateStatusPayload,
   EstimateTemplate,
 } from '../../../api/services/estimate.service'
-import type { Estimate, EstimateItem, DiscountType } from '../../../types/domain/estimate'
-import type { Invoice } from '../../../types/domain/invoice'
+import type { Estimate, EstimateItem } from '../../../types/domain/estimate'
+import type { Invoice, SectionExtraFieldsMap, DiscountType } from '../../../types/domain/invoice'
 import type { Tax, TaxType } from '../../../types/domain/tax'
 import type { Currency } from '../../../types/domain/currency'
 import type { Customer } from '../../../types/domain/customer'
@@ -30,7 +31,7 @@ function createTaxStub(): DocumentTax {
     name: '',
     tax_type_id: 0,
     type: 'GENERAL',
-    amount: null,
+    amount: null as any,
     percent: null,
     compound_tax: false,
     calculation_type: null,
@@ -45,6 +46,7 @@ function createEstimateItemStub(): DocumentItem {
     item_id: null,
     name: '',
     description: null,
+    hsn_sac: null,
     quantity: 1,
     price: 0,
     discount_type: 'fixed',
@@ -56,7 +58,7 @@ function createEstimateItemStub(): DocumentItem {
     totalSimpleTax: 0,
     totalCompoundTax: 0,
     tax: 0,
-    taxes: [createTaxStub()],
+    taxes: [createTaxStub() as any],
     unit_name: null,
   }
 }
@@ -65,6 +67,28 @@ export interface EstimateFormData {
   id: number | null
   customer: Customer | null
   template_name: string | null
+  signatory_id: string | null
+  show_signature: boolean | null
+  show_seal: boolean | null
+  is_walk_in: boolean
+  customer_name: string | null
+  customer_email: string | null
+  customer_phone: string | null
+  customer_billing_address: string | null
+  customer_tax_id: string | null
+  payment_method: string | null
+  payment_terms: string | null
+  regularity: string | null
+  sender_pan_cin: string | null
+  document_label: string | null
+  po_number: string | null
+  upi_id: string | null
+  amount_in_words: string | null
+  signatory_name: string | null
+  signatory_designation: string | null
+  validity_note: string | null
+  footer_registration: string | null
+  section_extra_fields: SectionExtraFieldsMap | null
   tax_per_item: string | null
   tax_included: boolean
   sales_tax_type: string | null
@@ -98,6 +122,28 @@ function createEstimateStub(): EstimateFormData {
     id: null,
     customer: null,
     template_name: '',
+    signatory_id: null,
+    show_signature: null,
+    show_seal: null,
+    is_walk_in: false,
+    customer_name: null,
+    customer_email: null,
+    customer_phone: null,
+    customer_billing_address: null,
+    customer_tax_id: null,
+    payment_method: null,
+    payment_terms: null,
+    regularity: null,
+    sender_pan_cin: null,
+    document_label: null,
+    po_number: null,
+    upi_id: null,
+    amount_in_words: null,
+    signatory_name: null,
+    signatory_designation: null,
+    validity_note: null,
+    footer_registration: null,
+    section_extra_fields: null,
     tax_per_item: null,
     tax_included: false,
     sales_tax_type: null,
@@ -130,6 +176,7 @@ function createEstimateStub(): EstimateFormData {
 
 export interface EstimateState {
   templates: EstimateTemplate[]
+  signatories: InvoiceSignatoryOption[]
   estimates: Estimate[]
   selectAllField: boolean
   selectedEstimates: number[]
@@ -142,6 +189,7 @@ export interface EstimateState {
 export const useEstimateStore = defineStore('estimate', {
   state: (): EstimateState => ({
     templates: [],
+    signatories: [],
     estimates: [],
     selectAllField: false,
     selectedEstimates: [],
@@ -265,7 +313,7 @@ export const useEstimateStore = defineStore('estimate', {
       if (this.newEstimate.tax_per_item === 'YES') {
         this.newEstimate.items.forEach((item) => {
           if (!item.taxes?.length) {
-            item.taxes = [createTaxStub()]
+            item.taxes = [createTaxStub() as any]
           }
         })
       }
@@ -285,16 +333,16 @@ export const useEstimateStore = defineStore('estimate', {
 
     setCustomerAddresses(customer: Customer | null): void {
       if (!customer) return
-      const business = (customer as Record<string, unknown>).customer_business as
+      const business = (customer as unknown as Record<string, unknown>).customer_business as
         | Record<string, unknown>
         | undefined
 
       if (business?.billing_address) {
-        ;(this.newEstimate.customer as Record<string, unknown>).billing_address =
+        ;(this.newEstimate.customer as unknown as Record<string, unknown>).billing_address =
           business.billing_address
       }
       if (business?.shipping_address) {
-        ;(this.newEstimate.customer as Record<string, unknown>).shipping_address =
+        ;(this.newEstimate.customer as unknown as Record<string, unknown>).shipping_address =
           business.shipping_address
       }
     },
@@ -307,8 +355,8 @@ export const useEstimateStore = defineStore('estimate', {
       if (found) {
         for (const key in found) {
           if (Object.prototype.hasOwnProperty.call(salesTax, key)) {
-            ;(salesTax as Record<string, unknown>)[key] = (
-              found as Record<string, unknown>
+            ;(salesTax as unknown as Record<string, unknown>)[key] = (
+              found as unknown as Record<string, unknown>
             )[key]
           }
         }
@@ -460,6 +508,16 @@ export const useEstimateStore = defineStore('estimate', {
       this.newEstimate.template_name = name
     },
 
+    async fetchEstimateSignatories(): Promise<{ signatories: InvoiceSignatoryOption[] }> {
+      try {
+        const response = await invoiceService.getSignatories()
+        this.signatories = response.signatories ?? []
+      } catch {
+        this.signatories = []
+      }
+      return { signatories: this.signatories }
+    },
+
     resetSelectedCustomer(): void {
       this.newEstimate.customer = null
       this.newEstimate.customer_id = null
@@ -549,7 +607,7 @@ export const useEstimateStore = defineStore('estimate', {
           this.resetSelectedNote(),
           this.fetchEstimateTemplates(),
           this.getNextNumber(),
-          Promise.resolve(), // placeholder for tax types fetch
+          this.fetchEstimateSignatories(),
           ...editActions,
         ])
 

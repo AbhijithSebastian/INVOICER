@@ -29,6 +29,7 @@ class EstimateItemResource extends JsonResource
             'id' => $item->id,
             'name' => $item->name,
             'description' => $item->description,
+            'hsn_sac' => $item->hsn_sac,
             'discount_type' => $item->discount_type,
             'quantity' => $item->quantity,
             'unit_name' => $item->unit_name,

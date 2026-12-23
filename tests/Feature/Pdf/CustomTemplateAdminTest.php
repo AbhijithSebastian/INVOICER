@@ -32,6 +32,9 @@ afterEach(function () {
     foreach (glob(storage_path('app/signatories*.json')) ?: [] as $file) {
         File::delete($file);
     }
+    foreach (glob(storage_path('app/signatories*.lock')) ?: [] as $file) {
+        File::delete($file);
+    }
     foreach (glob(storage_path('app/public/signatories/*')) ?: [] as $dir) {
         if (is_dir($dir)) {
             File::deleteDirectory($dir);
@@ -60,8 +63,9 @@ test('a company member who is not the owner gets 403', function () {
     getJson('/api/v1/admin/signatories', $this->headers)->assertStatus(403);
 });
 
-test('custom templates are created, listed and deleted on the pdf_templates disk', function () {
+test('custom templates are created on disk and only the invoice source of truth is listed', function () {
     Storage::fake('pdf_templates');
+    Storage::disk('pdf_templates')->put('invoice/original_template.blade.php', '<html></html>');
     Sanctum::actingAs($this->owner, ['*']);
 
     $file = UploadedFile::fake()->create('design.html', 5, 'text/html');
@@ -73,35 +77,77 @@ test('custom templates are created, listed and deleted on the pdf_templates disk
 
     Storage::disk('pdf_templates')->assertExists('invoice/custom_design.blade.php');
 
-    $list = getJson('/api/v1/admin/invoice-templates', $this->headers)->assertOk()->json('templates');
-    expect(array_column($list, 'name'))->toContain('custom_design')->toContain('invoice1');
+    $list = collect(getJson('/api/v1/admin/invoice-templates', $this->headers)->assertOk()->json('templates'))->keyBy('name');
+    expect($list->keys()->all())->toBe(['original_template']);
+    expect($list['original_template']['is_built_in'])->toBeFalse()
+        ->and($list['original_template']['is_default'])->toBeTrue();
 
     delete('/api/v1/admin/invoice-templates/custom_design', [], $this->headers)->assertOk();
     Storage::disk('pdf_templates')->assertMissing('invoice/custom_design.blade.php');
 });
 
-test('index does not emit duplicate entries when a template exists in both places', function () {
+test('reserved template names are refused on upload', function () {
+    Storage::fake('pdf_templates');
     Sanctum::actingAs($this->owner, ['*']);
 
-    $diskPath = 'invoice/invoice2.blade.php';
-    Storage::disk('pdf_templates')->put($diskPath, '<html></html>');
-
-    try {
-        $names = array_column(
-            getJson('/api/v1/admin/invoice-templates', $this->headers)->assertOk()->json('templates'),
-            'name'
-        );
-
-        expect(array_count_values($names)['invoice2'] ?? 0)->toBe(1);
-    } finally {
-        Storage::disk('pdf_templates')->delete($diskPath);
+    foreach (['original_template', 'Original Template', 'invoice1', 'invoice2', 'invoice3'] as $name) {
+        post('/api/v1/admin/invoice-templates', [
+            'template_name' => $name,
+            'html_file' => UploadedFile::fake()->create('design.html', 5, 'text/html'),
+        ], $this->headers)->assertStatus(422);
     }
 });
 
-test('built-in templates cannot be deleted and traversal names are rejected', function () {
+test('blade and php execution markup is refused on upload', function () {
+    Storage::fake('pdf_templates');
+    Sanctum::actingAs($this->owner, ['*']);
+
+    $unsafe = [
+        '<html>@php echo 1; @endphp</html>',
+        '<html>@verbatim {{ x }} @endverbatim</html>',
+        '<html><?php echo 1; ?></html>',
+        '<html><?= 1 ?></html>',
+        '<html>{{ $x }}</html>',
+        '<html>{!! $x !!}</html>',
+        '<html>@include("x")</html>',
+        '<html>@if(true) hi @endif</html>',
+        '<html>@csrf</html>',
+    ];
+
+    foreach ($unsafe as $index => $content) {
+        post('/api/v1/admin/invoice-templates', [
+            'template_name' => 'unsafe_'.$index,
+            'html_file' => UploadedFile::fake()->createWithContent('design.html', $content),
+        ], $this->headers)->assertStatus(422);
+    }
+
+    post('/api/v1/admin/invoice-templates', [
+        'template_name' => 'css_only',
+        'html_file' => UploadedFile::fake()->createWithContent(
+            'design.html',
+            '<html><head><style>@media print { .a { color: red; } } @font-face { font-family: X; } @page { size: A4; }</style></head><body>Contact billing@example.com</body></html>'
+        ),
+    ], $this->headers)->assertStatus(201);
+});
+
+test('index does not emit duplicate entries when a template exists in both places', function () {
+    Storage::fake('pdf_templates');
+    Storage::disk('pdf_templates')->put('invoice/original_template.blade.php', '<html></html>');
+    Sanctum::actingAs($this->owner, ['*']);
+
+    $names = array_column(
+        getJson('/api/v1/admin/invoice-templates', $this->headers)->assertOk()->json('templates'),
+        'name'
+    );
+
+    expect(array_count_values($names)['original_template'] ?? 0)->toBe(1);
+});
+
+test('built-in and reserved templates cannot be deleted and traversal names are rejected', function () {
     Sanctum::actingAs($this->owner, ['*']);
 
     delete('/api/v1/admin/invoice-templates/invoice1', [], $this->headers)->assertStatus(422);
+    delete('/api/v1/admin/invoice-templates/original_template', [], $this->headers)->assertStatus(422);
     expect(File::exists(resource_path('views/app/pdf/invoice/invoice1.blade.php')))->toBeTrue();
 
     expect(delete('/api/v1/admin/invoice-templates/..%2Fevil', [], $this->headers)->status())->toBeIn([404, 422]);
@@ -110,7 +156,7 @@ test('built-in templates cannot be deleted and traversal names are rejected', fu
     expect(Storage::disk('pdf_templates')->exists('invoice/invoice-templates.blade.php'))->toBeFalse();
 });
 
-test('signatories are isolated per company and legacy storage still reads', function () {
+test('signatories are isolated per company and legacy global storage is ignored', function () {
     Sanctum::actingAs($this->owner, ['*']);
 
     $second = Company::factory()->create(['owner_id' => $this->owner->id]);
@@ -120,23 +166,23 @@ test('signatories are isolated per company and legacy storage still reads', func
     File::ensureDirectoryExists(dirname($legacyPath));
     File::put($legacyPath, json_encode([['id' => 'legacy-1', 'name' => 'Legacy Signer', 'image_path' => 'signatories/x.png']]));
 
-    $legacyList = getJson('/api/v1/admin/signatories', $this->headers)->assertOk()->json('signatories');
-    expect(array_column($legacyList, 'name'))->toContain('Legacy Signer');
-    expect($legacyList[0]['signature'])->toBe('signatories/x.png');
+    $firstBefore = getJson('/api/v1/admin/signatories', $this->headers)->assertOk()->json('signatories');
+    expect(array_column($firstBefore, 'name'))->not->toContain('Legacy Signer');
 
     $upload = post('/api/v1/admin/signatories', [
         'name' => 'Company One Signer',
         'signature' => UploadedFile::fake()->image('sig.png', 20, 20),
     ], $this->headers)->assertStatus(201);
 
-    expect(File::exists(storage_path('app/signatories_'.$this->company->id.'.json')))->toBeTrue();
+    expect(File::exists(storage_path('app/signatories_'.$this->company->id.'.json')))->toBeTrue()
+        ->and(File::exists(storage_path('app/signatories_'.$this->company->id.'.lock')))->toBeTrue();
 
     $firstList = getJson('/api/v1/admin/signatories', $this->headers)->assertOk()->json('signatories');
     expect(array_column($firstList, 'name'))->toContain('Company One Signer');
 
     $secondList = getJson('/api/v1/admin/signatories', ['company' => $second->id])->assertOk()->json('signatories');
-    expect(array_column($secondList, 'name'))->not->toContain('Company One Signer');
-    expect(array_column($secondList, 'name'))->toContain('Legacy Signer');
+    expect(array_column($secondList, 'name'))->not->toContain('Company One Signer')
+        ->not->toContain('Legacy Signer');
 
     delete('/api/v1/admin/signatories/'.$upload->json('signatory.id'), [], $this->headers)->assertOk();
 });
@@ -264,6 +310,178 @@ test('built-in invoice templates render the active signature and fall back to th
     expect($html)->toContain('Authorized Signatory')
         ->not->toContain('alt="Signature"')
         ->not->toContain('alt="Seal"');
+});
+
+test('invoice templates embed the company logo and fall back to the company name', function () {
+    Sanctum::actingAs($this->owner, ['*']);
+    Storage::fake('public');
+
+    $this->company
+        ->addMediaFromString(base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        ))
+        ->usingFileName('logo.png')
+        ->toMediaCollection('logo');
+
+    $customer = Customer::factory()->create(['company_id' => $this->company->id]);
+
+    foreach (['invoice1', 'invoice2', 'invoice3', 'custom_a4'] as $template) {
+        $invoice = Invoice::factory()->hasItems(1)->create([
+            'company_id' => $this->company->id,
+            'customer_id' => $customer->id,
+            'template_name' => $template,
+        ]);
+
+        $html = get("/invoices/pdf/{$invoice->unique_hash}?preview=true", $this->headers)
+            ->assertOk()
+            ->getContent();
+
+        expect($html)->toContain('alt="Company Logo"')
+            ->toContain('data:image/png;base64,');
+    }
+});
+
+test('invoice templates fall back to the company name when no logo exists', function () {
+    Sanctum::actingAs($this->owner, ['*']);
+
+    $customer = Customer::factory()->create(['company_id' => $this->company->id]);
+
+    foreach (['invoice1', 'invoice2', 'invoice3'] as $template) {
+        $invoice = Invoice::factory()->hasItems(1)->create([
+            'company_id' => $this->company->id,
+            'customer_id' => $customer->id,
+            'template_name' => $template,
+        ]);
+
+        $html = get("/invoices/pdf/{$invoice->unique_hash}?preview=true", $this->headers)
+            ->assertOk()
+            ->getContent();
+
+        expect($html)->toContain(e($this->company->name))
+            ->not->toContain('alt="Company Logo"');
+    }
+
+    $customInvoice = Invoice::factory()->hasItems(1)->create([
+        'company_id' => $this->company->id,
+        'customer_id' => $customer->id,
+        'template_name' => 'custom_a4',
+    ]);
+
+    $customHtml = get("/invoices/pdf/{$customInvoice->unique_hash}?preview=true", $this->headers)
+        ->assertOk()
+        ->getContent();
+
+    expect($customHtml)->toContain(e($this->company->name));
+});
+
+test('transparent png signatory uploads keep their exact bytes and alpha', function () {
+    Sanctum::actingAs($this->owner, ['*']);
+
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+    $signature = UploadedFile::fake()->createWithContent('transparent.png', $png);
+
+    $created = post('/api/v1/admin/signatories', [
+        'name' => 'Transparent Signer',
+        'signature' => $signature,
+        'show_signature' => 1,
+    ], $this->headers)->assertStatus(201);
+
+    $stored = storage_path('app/public/'.$created->json('signatory.signature'));
+    expect(File::get($stored))->toBe($png);
+
+    delete('/api/v1/admin/signatories/'.$created->json('signatory.id'), [], $this->headers)->assertOk();
+});
+
+test('an invoice keeps its chosen signatory and signature/seal toggles across create and edit', function () {
+    Sanctum::actingAs($this->owner, ['*']);
+
+    $inr = Currency::firstOrCreate(
+        ['code' => 'INR'],
+        [
+            'name' => 'Indian Rupee',
+            'symbol' => '₹',
+            'precision' => 2,
+            'thousand_separator' => ',',
+            'decimal_separator' => '.',
+            'swap_currency_symbol' => false,
+        ]
+    );
+    $customer = Customer::factory()->create([
+        'company_id' => $this->company->id,
+        'currency_id' => $inr->id,
+    ]);
+
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+    $first = post('/api/v1/admin/signatories', [
+        'name' => 'Chosen Signer',
+        'signature' => UploadedFile::fake()->createWithContent('sig.png', $png),
+        'seal' => UploadedFile::fake()->createWithContent('seal.png', $png),
+        'show_seal' => 1,
+    ], $this->headers)->assertStatus(201);
+    $firstId = $first->json('signatory.id');
+
+    // A second uploaded signatory becomes the company active one.
+    $second = post('/api/v1/admin/signatories', [
+        'name' => 'Active Other Signer',
+        'signature' => UploadedFile::fake()->createWithContent('sig2.png', $png),
+    ], $this->headers)->assertStatus(201);
+    $secondId = $second->json('signatory.id');
+
+    $payload = Invoice::factory()->raw([
+        'company_id' => $this->company->id,
+        'customer_id' => $customer->id,
+        'currency_id' => $inr->id,
+        'exchange_rate' => 1,
+        'template_name' => 'original_template',
+        'taxes' => [],
+        'items' => [[
+            'name' => 'Mobile App',
+            'quantity' => 1,
+            'price' => 12000000,
+            'discount_type' => 'fixed',
+            'discount' => 0,
+            'discount_val' => 0,
+            'tax' => 0,
+            'total' => 12000000,
+            'taxes' => [],
+        ]],
+        'signatory_id' => $firstId,
+        'show_signature' => 1,
+        'show_seal' => 1,
+    ]);
+
+    $created = $this->postJson('/api/v1/invoices', $payload, $this->headers)->assertOk();
+    $invoice = Invoice::findOrFail($created->json('data.id'));
+    expect($invoice->signatory_id)->toBe($firstId)
+        ->and($invoice->show_signature)->toBeTrue()
+        ->and($invoice->show_seal)->toBeTrue();
+
+    $html = get("/invoices/pdf/{$invoice->unique_hash}?preview=true", $this->headers)->assertOk()->getContent();
+    expect($html)->toContain('Chosen Signer')
+        ->not->toContain('Active Other Signer')
+        ->toContain('alt="Signature"')
+        ->toContain('alt="Seal"')
+        ->toContain(base64_encode($png))
+        ->toContain('₹');
+
+    $pdf = get("/invoices/pdf/{$invoice->unique_hash}", $this->headers);
+    $pdf->assertOk();
+    expect($pdf->getContent())->toStartWith('%PDF-');
+
+    // Edit: switch to the other signatory and hide the signature.
+    $this->putJson("/api/v1/invoices/{$invoice->id}", array_merge($payload, [
+        'signatory_id' => $secondId,
+        'show_signature' => 0,
+        'show_seal' => 1,
+    ]), $this->headers)->assertOk();
+
+    $invoice->refresh();
+    $html = get("/invoices/pdf/{$invoice->unique_hash}?preview=true", $this->headers)->assertOk()->getContent();
+    expect($html)->toContain('Active Other Signer')
+        ->not->toContain('alt="Signature"');
+
+    delete('/api/v1/admin/signatories/'.$firstId, [], $this->headers)->assertOk();
+    delete('/api/v1/admin/signatories/'.$secondId, [], $this->headers)->assertOk();
 });
 
 test('the authenticated company template picker route still works', function () {

@@ -8,6 +8,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Concerns\HasCustomFields;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Sales\Models\Concerns\HasSectionExtraFields;
 use App\Domains\Taxation\Models\Tax;
 use App\Platform\Recurrence\Models\RecurrenceOccurrence;
 use App\Support\Recurrence\Cadence;
@@ -32,6 +33,7 @@ class RecurringInvoice extends Model implements RecurringSchedule
 {
     use HasCustomFields;
     use HasFactory;
+    use HasSectionExtraFields;
 
     /**
      * Limit mode: keep issuing invoices indefinitely.
@@ -94,6 +96,10 @@ class RecurringInvoice extends Model implements RecurringSchedule
             'exchange_rate' => 'float',
             'send_automatically' => 'boolean',
             'notify_creator' => 'boolean',
+            'is_walk_in' => 'boolean',
+            'show_signature' => 'boolean',
+            'show_seal' => 'boolean',
+            'section_extra_fields' => 'array',
         ];
     }
 
@@ -259,12 +265,14 @@ class RecurringInvoice extends Model implements RecurringSchedule
         $terms = explode(' ', $search);
 
         foreach ($terms as $term) {
-            $query->whereHas('customer', function ($customer) use ($term) {
-                $needle = '%'.$term.'%';
+            $needle = '%'.$term.'%';
 
-                $customer->where('name', 'LIKE', $needle)
-                    ->orWhere('contact_name', 'LIKE', $needle)
-                    ->orWhere('company_name', 'LIKE', $needle);
+            $query->where(function ($sub) use ($needle) {
+                $sub->whereHas('customer', function ($customer) use ($needle) {
+                    $customer->where('name', 'LIKE', $needle)
+                        ->orWhere('contact_name', 'LIKE', $needle)
+                        ->orWhere('company_name', 'LIKE', $needle);
+                })->orWhere($this->qualifyColumn('customer_name'), 'LIKE', $needle);
             });
         }
     }

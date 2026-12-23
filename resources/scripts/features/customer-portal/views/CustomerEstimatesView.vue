@@ -234,7 +234,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
     from_date: filters.from_date || undefined,
     to_date: filters.to_date || undefined,
     orderByField: sort.fieldName || 'created_at',
-    orderBy: sort.order || 'desc',
+    orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
   }
 

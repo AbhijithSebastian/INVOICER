@@ -21,9 +21,9 @@ import type { DocumentFormData } from './use-document-calculations'
 import type { NoteType } from '../../../types/domain/note'
 
 interface Props {
-  store: Record<string, unknown>
+  store: any
   storeProp: string
-  fields: Record<string, unknown> | null
+  fields: any
   type: NoteType | string | null
   contentLoading?: boolean
 }

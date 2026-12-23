@@ -58,7 +58,7 @@ const v$ = useVuelidate(rules, form)
 function setInitialData(): void {
   resetForm()
 
-  const modalData = modalStore.data as Record<string, unknown> | null
+  const modalData = modalStore.data as unknown as Record<string, unknown> | null
   if (modalData?.file_disk_id) {
     form.file_disk_id = Number(modalData.file_disk_id)
   }

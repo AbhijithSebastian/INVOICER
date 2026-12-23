@@ -2,16 +2,18 @@ import { defineStore } from 'pinia'
 import { useNotificationStore } from '../../../stores/notification.store'
 import { useCompanyStore } from '../../../stores/company.store'
 import { recurringInvoiceService } from '../../../api/services/recurring-invoice.service'
+import { invoiceService } from '../../../api/services/invoice.service'
 import type {
   RecurringInvoiceListParams,
   RecurringInvoiceListResponse,
   FrequencyDateParams,
 } from '../../../api/services/recurring-invoice.service'
+import type { InvoiceSignatoryOption } from '../../../api/services/invoice.service'
 import type {
   RecurringInvoice,
   RecurringInvoiceLimitBy,
 } from '../../../types/domain/recurring-invoice'
-import type { Invoice, InvoiceItem, DiscountType } from '../../../types/domain/invoice'
+import type { Invoice, InvoiceItem, DiscountType, SectionExtraFieldsMap } from '../../../types/domain/invoice'
 import type { Tax, TaxType } from '../../../types/domain/tax'
 import type { Currency } from '../../../types/domain/currency'
 import type { Customer } from '../../../types/domain/customer'
@@ -43,7 +45,7 @@ function createTaxStub(): DocumentTax {
     name: '',
     tax_type_id: 0,
     type: 'GENERAL',
-    amount: null,
+    amount: null as any,
     percent: null,
     compound_tax: false,
     calculation_type: null,
@@ -57,6 +59,7 @@ function createRecurringInvoiceItemStub(): DocumentItem {
     item_id: null,
     name: '',
     description: null,
+    hsn_sac: null,
     quantity: 1,
     price: 0,
     discount_type: 'fixed',
@@ -67,7 +70,7 @@ function createRecurringInvoiceItemStub(): DocumentItem {
     totalSimpleTax: 0,
     totalCompoundTax: 0,
     tax: 0,
-    taxes: [createTaxStub()],
+    taxes: [createTaxStub() as any],
     unit_name: null,
   }
 }
@@ -76,7 +79,30 @@ export interface RecurringInvoiceFormData {
   id: number | null
   customer: Customer | null
   customer_id: number | null
+  is_walk_in: boolean
+  customer_name: string | null
+  customer_email: string | null
+  customer_phone: string | null
+  customer_billing_address: string | null
+  customer_tax_id: string | null
+  payment_method: string | null
+  payment_terms: string | null
+  regularity: string | null
+  sender_pan_cin: string | null
+  document_label: string | null
+  po_number: string | null
+  reference_number: string | null
+  upi_id: string | null
+  amount_in_words: string | null
+  signatory_name: string | null
+  signatory_designation: string | null
+  validity_note: string | null
+  footer_registration: string | null
+  section_extra_fields: SectionExtraFieldsMap | null
   template_name: string | null
+  signatory_id: string | null
+  show_signature: boolean | null
+  show_seal: boolean | null
   starts_at: string
   next_invoice_at: string
   next_invoice_date: string
@@ -118,7 +144,30 @@ function createRecurringInvoiceStub(): RecurringInvoiceFormData {
     id: null,
     customer: null,
     customer_id: null,
+    is_walk_in: false,
+    customer_name: null,
+    customer_email: null,
+    customer_phone: null,
+    customer_billing_address: null,
+    customer_tax_id: null,
+    payment_method: null,
+    payment_terms: null,
+    regularity: null,
+    sender_pan_cin: null,
+    document_label: null,
+    po_number: null,
+    reference_number: null,
+    upi_id: null,
+    amount_in_words: null,
+    signatory_name: null,
+    signatory_designation: null,
+    validity_note: null,
+    footer_registration: null,
+    section_extra_fields: null,
     template_name: null,
+    signatory_id: null,
+    show_signature: null,
+    show_seal: null,
     starts_at: '',
     next_invoice_at: '',
     next_invoice_date: '',
@@ -160,6 +209,7 @@ function createRecurringInvoiceStub(): RecurringInvoiceFormData {
 
 export interface RecurringInvoiceState {
   templates: { name: string; path?: string }[]
+  signatories: InvoiceSignatoryOption[]
   recurringInvoices: RecurringInvoice[]
   selectedRecurringInvoices: number[]
   totalRecurringInvoices: number
@@ -175,6 +225,7 @@ export interface RecurringInvoiceState {
 export const useRecurringInvoiceStore = defineStore('recurring-invoice', {
   state: (): RecurringInvoiceState => ({
     templates: [],
+    signatories: [],
     recurringInvoices: [],
     selectedRecurringInvoices: [],
     totalRecurringInvoices: 0,
@@ -267,14 +318,14 @@ export const useRecurringInvoiceStore = defineStore('recurring-invoice', {
     deselectItem(index: number): void {
       this.newRecurringInvoice.items[index] = {
         ...createRecurringInvoiceItemStub(),
-        taxes: [createTaxStub()],
+        taxes: [createTaxStub() as any],
       }
     },
 
     addItem(): void {
       this.newRecurringInvoice.items.push({
         ...createRecurringInvoiceItemStub(),
-        taxes: [createTaxStub()],
+        taxes: [createTaxStub() as any],
       })
     },
 
@@ -327,6 +378,15 @@ export const useRecurringInvoiceStore = defineStore('recurring-invoice', {
         response.data as unknown as Customer
       this.newRecurringInvoice.customer_id = response.data.id
       return response
+    },
+
+    async fetchRecurringInvoiceSignatories(): Promise<void> {
+      try {
+        const response = await invoiceService.getSignatories()
+        this.signatories = response.signatories ?? []
+      } catch {
+        this.signatories = []
+      }
     },
 
     async fetchRecurringInvoices(
@@ -474,8 +534,8 @@ export const useRecurringInvoiceStore = defineStore('recurring-invoice', {
       if (found) {
         for (const key in found) {
           if (Object.prototype.hasOwnProperty.call(salesTax, key)) {
-            ;(salesTax as Record<string, unknown>)[key] = (
-              found as Record<string, unknown>
+            ;(salesTax as unknown as Record<string, unknown>)[key] = (
+              found as unknown as Record<string, unknown>
             )[key]
           }
         }
@@ -534,11 +594,12 @@ export const useRecurringInvoiceStore = defineStore('recurring-invoice', {
       }
 
       try {
-        const [, , , , editRes] = await Promise.all([
+        const [, , , , , editRes] = await Promise.all([
           Promise.resolve(), // placeholder for items fetch
           this.resetSelectedNote(),
           Promise.resolve(), // placeholder for invoice templates
           Promise.resolve(), // placeholder for tax types fetch
+          this.fetchRecurringInvoiceSignatories(),
           ...editActions,
         ])
 

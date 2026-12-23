@@ -8,6 +8,7 @@ use App\Platform\Modules\Models\MarketplaceCredential;
 use App\Platform\Modules\Models\MarketplaceOperation;
 use App\Platform\Modules\Models\Module;
 use App\Platform\Persistence\ModelIdentityMap;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Silber\Bouncer\Database\Ability;
 use Silber\Bouncer\Database\Role;
@@ -42,7 +43,13 @@ test('every first-party model has a stable identity', function () {
 
                 if ($file->isFile() && $file->getExtension() === 'php' && str_contains($path, '/Models/')) {
                     $relative = substr($path, strlen(str_replace('\\', '/', app_path())) + 1);
-                    $files[] = 'App\\'.str_replace('/', '\\', substr($relative, 0, -4));
+                    $class = 'App\\'.str_replace('/', '\\', substr($relative, 0, -4));
+                    // Only Eloquent models need a stable morph identity; traits
+                    // (Concerns) and plain value objects (e.g. Signatory) that
+                    // happen to live under a Models/ directory are not mapped.
+                    if (class_exists($class) && is_subclass_of($class, Model::class)) {
+                        $files[] = $class;
+                    }
                 }
             }
 

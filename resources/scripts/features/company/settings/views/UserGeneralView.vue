@@ -46,7 +46,7 @@ const selectedLanguage = computed<string>({
 })
 
 const languageOptions = computed(() => {
-  const languages = (globalStore.config as Record<string, unknown>)?.languages as Array<{ name: string; code: string }> ?? []
+  const languages = (globalStore.config as unknown as Record<string, unknown>)?.languages as Array<{ name: string; code: string }> ?? []
   return [
     { name: t('settings.account_settings.default_language'), code: LANGUAGE_DEFAULT },
     ...languages,
@@ -83,7 +83,7 @@ async function updateGeneral(): Promise<void> {
     })
 
     const effectiveLanguage = (language === 'default' ? '' : language) || companyStore.selectedCompanySettings?.language || 'en'
-    await (window as Record<string, unknown>).loadLanguage?.(effectiveLanguage)
+    await (window as unknown as { loadLanguage?: (lang: string) => Promise<void> }).loadLanguage?.(effectiveLanguage)
   } finally {
     isSaving.value = false
   }

@@ -28,8 +28,8 @@ const dashboardStore = useDashboardStore()
 const { t } = useI18n()
 const userStore = useUserStore()
 
-const invoiceTableComponent = ref<InstanceType<typeof Object> | null>(null)
-const estimateTableComponent = ref<InstanceType<typeof Object> | null>(null)
+const invoiceTableComponent = ref<any>(null)
+const estimateTableComponent = ref<any>(null)
 
 const dueInvoiceColumns = computed<TableColumn[]>(() => [
   {

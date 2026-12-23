@@ -54,10 +54,26 @@ export interface RelatedInvoice {
   unique_hash: string
 }
 
+export type SectionExtraFieldKey =
+  | 'header_meta'
+  | 'customer_details'
+  | 'payments_regularity'
+  | 'item_details'
+  | 'totals_signatory'
+  | 'terms_footer'
+
+export interface SectionExtraField {
+  label: string
+  value: string
+}
+
+export type SectionExtraFieldsMap = Partial<Record<SectionExtraFieldKey, SectionExtraField[]>>
+
 export interface InvoiceItem {
   id: number | string
   name: string
   description: string | null
+  hsn_sac?: string | null
   discount_type: DiscountType
   price: number
   quantity: number
@@ -112,7 +128,29 @@ export interface Invoice {
   viewed: boolean | null
   unique_hash: string
   template_name: string | null
-  customer_id: number
+  signatory_id?: string | null
+  show_signature?: boolean | null
+  show_seal?: boolean | null
+  customer_id: number | null
+  is_walk_in?: boolean
+  customer_name?: string | null
+  customer_email?: string | null
+  customer_phone?: string | null
+  customer_billing_address?: string | null
+  customer_tax_id?: string | null
+  payment_method?: string | null
+  payment_terms?: string | null
+  regularity?: string | null
+  sender_pan_cin?: string | null
+  document_label?: string | null
+  po_number?: string | null
+  upi_id?: string | null
+  amount_in_words?: string | null
+  signatory_name?: string | null
+  signatory_designation?: string | null
+  validity_note?: string | null
+  footer_registration?: string | null
+  section_extra_fields?: SectionExtraFieldsMap | null
   recurring_invoice_id: number | null
   sequence_number: number
   exchange_rate: number
@@ -151,8 +189,30 @@ export interface CreateInvoicePayload {
   due_date: string
   invoice_number: string
   reference_number?: string | null
-  customer_id: number
+  customer_id: number | null
+  is_walk_in?: boolean
+  customer_name?: string | null
+  customer_email?: string | null
+  customer_phone?: string | null
+  customer_billing_address?: string | null
+  customer_tax_id?: string | null
+  payment_method?: string | null
+  payment_terms?: string | null
+  regularity?: string | null
+  sender_pan_cin?: string | null
+  document_label?: string | null
+  po_number?: string | null
+  upi_id?: string | null
+  amount_in_words?: string | null
+  signatory_name?: string | null
+  signatory_designation?: string | null
+  validity_note?: string | null
+  footer_registration?: string | null
+  section_extra_fields?: SectionExtraFieldsMap | null
   template_name?: string | null
+  signatory_id?: string | null
+  show_signature?: boolean | null
+  show_seal?: boolean | null
   notes?: string | null
   payment_link?: string | null
   discount_type?: DiscountType
@@ -188,6 +248,7 @@ export interface CreateInvoiceItemPayload {
   item_id?: number | null
   name: string
   description?: string | null
+  hsn_sac?: string | null
   quantity: number
   price: number
   discount_type?: DiscountType

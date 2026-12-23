@@ -222,8 +222,8 @@ function addItemUnit(): void {
     title: t('settings.customization.items.add_item_unit'),
     componentName: 'ItemUnitModal',
     size: 'sm',
-    refreshData: (unit: { id: number }) => {
-      form.unit_id = unit.id
+    refreshData: (unit: unknown) => {
+      form.unit_id = (unit as { id: number }).id
     },
   })
 }

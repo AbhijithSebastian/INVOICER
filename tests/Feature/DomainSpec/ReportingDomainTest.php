@@ -24,7 +24,7 @@ beforeEach(function () {
         $id = postJson('/api/v1/invoices', [
             'invoice_date' => $date, 'customer_id' => $this->customerId,
             'invoice_number' => $number, 'discount' => 0, 'discount_val' => 0,
-            'sub_total' => $total, 'total' => $total, 'tax' => 0, 'template_name' => 'invoice1',
+            'sub_total' => $total, 'total' => $total, 'tax' => 0, 'template_name' => 'original_template',
             'exchange_rate' => 2, 'currency_id' => $this->usd,
             'items' => [['name' => 'L', 'quantity' => 1, 'price' => $total, 'description' => '',
                 'discount_type' => 'fixed', 'discount' => 0, 'discount_val' => 0, 'tax' => 0, 'total' => $total]],
@@ -130,6 +130,6 @@ it('searches users by email only among the members of the active company', funct
 
     expect(getJson('/api/v1/search/user?email=elsewhere')->assertOk()->json('users.data'))->toBe([]);
 
-    $own = collect(getJson('/api/v1/search/user?email=invoiceshelf')->assertOk()->json('users.data'))->pluck('email');
+    $own = collect(getJson('/api/v1/search/user?email=invoicer')->assertOk()->json('users.data'))->pluck('email');
     expect($own)->not->toBeEmpty()->not->toContain('foreign@elsewhere.test');
 });

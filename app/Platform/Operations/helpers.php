@@ -205,8 +205,8 @@ function clean_slug($model, $title, $companyId, $id = 0)
  * Render a minor-unit amount as currency markup for a PDF template.
  *
  * Two things set this apart from the ordinary money formatter. The symbol is
- * wrapped in a DejaVu Sans span, because the template fonts carry no glyph for
- * most currency symbols. And the sign is prefixed to the finished string
+ * wrapped in a NotoSans/DejaVu Sans span, because the template fonts carry no
+ * glyph for most currency symbols. And the sign is prefixed to the finished string
  * instead of being formatted into it, so a negative amount reads "-$24,738.00"
  * with the symbol still against the digits in either symbol position.
  *
@@ -233,7 +233,7 @@ function format_money_pdf($money, $currency = null)
         $currency->thousand_separator
     );
 
-    $symbol = '<span style="font-family: DejaVu Sans;">'.$currency->symbol.'</span>';
+    $symbol = '<span style="font-family: \'NotoSans\', \'DejaVu Sans\';">'.$currency->symbol.'</span>';
 
     $rendered = $currency->swap_currency_symbol
         ? $digits.$symbol

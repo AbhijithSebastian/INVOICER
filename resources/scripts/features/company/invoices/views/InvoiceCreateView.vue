@@ -4,15 +4,45 @@
       <BasePageHeader :help="$t(isRecurring ? 'page_help.recurring_invoices' : 'page_help.invoices')" :title="pageTitle">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('general.home')" to="/admin/dashboard" />
-          <BaseBreadcrumbItem :title="$t('invoices.invoice', 2)" to="/admin/invoices" />
+          <BaseBreadcrumbItem
+            :title="documentType === 'ESTIMATE' ? $t('estimates.estimate', 2) : $t('invoices.invoice', 2)"
+            :to="documentType === 'ESTIMATE' ? '/admin/estimates' : '/admin/invoices'"
+          />
           <BaseBreadcrumbItem
             v-if="isEdit"
-            :title="$t('invoices.edit_invoice')"
+            :title="documentType === 'ESTIMATE' ? $t('estimates.edit_estimate') : $t('invoices.edit_invoice')"
             to="#"
             active
           />
-          <BaseBreadcrumbItem v-else :title="$t('invoices.new_invoice')" to="#" active />
+          <BaseBreadcrumbItem
+            v-else
+            :title="documentType === 'ESTIMATE' ? $t('estimates.new_estimate') : $t('invoices.new_invoice')"
+            to="#"
+            active
+          />
         </BaseBreadcrumb>
+
+        <!-- Document type choice: Invoice or Estimate -->
+        <div class="flex flex-wrap items-center gap-3 mt-3 mb-1">
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-line-light cursor-pointer transition">
+            <input
+              v-model="documentType"
+              type="radio"
+              value="INVOICE"
+              class="h-4 w-4"
+            >
+            <span class="text-sm font-medium text-heading">{{ $t('general.invoice') }}</span>
+          </label>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-line-light cursor-pointer transition">
+            <input
+              v-model="documentType"
+              type="radio"
+              value="ESTIMATE"
+              class="h-4 w-4"
+            >
+            <span class="text-sm font-medium text-heading">{{ $t('general.estimate') }}</span>
+          </label>
+        </div>
 
         <!-- Phones get these in the bottom bar and the form instead -->
         <template v-if="!isPhone" #actions>
@@ -50,7 +80,7 @@
                 :class="slotProps.class"
               />
             </template>
-            {{ isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice') }}
+            {{ saveLabel }}
           </BaseButton>
         </template>
       </BasePageHeader>
@@ -58,7 +88,7 @@
       <DocumentFormActionBar
         :total="invoiceStore.getTotal"
         :currency="invoiceStore.newInvoice.selectedCurrency"
-        :save-label="isRecurring ? $t('recurring_invoices.save_invoice') : $t('invoices.save_invoice')"
+        :save-label="saveLabel"
         :saving="isSaving"
         :loading="isLoadingContent"
         :pdf-url="isEdit ? `/invoices/pdf/${invoiceStore.newInvoice.unique_hash}` : null"
@@ -86,6 +116,7 @@
         :is-loading="isLoadingContent"
         :is-edit="isEdit"
         :is-recurring="isRecurring"
+        :document-type="documentType"
       />
 
       <BaseScrollPane>
@@ -103,52 +134,94 @@
 
         <!-- Invoice Footer Section -->
         <div
-          class="block mt-10 invoice-foot lg:flex lg:justify-between lg:items-start"
+          class="grid grid-cols-1 gap-6 mt-8 invoice-foot lg:grid-cols-12 lg:gap-7 lg:items-start"
         >
-          <div class="relative w-full lg:w-1/2 lg:me-4">
-            <!-- Invoice Custom Notes -->
-            <DocumentNotes
-              :store="invoiceStore"
-              store-prop="newInvoice"
-              :fields="invoiceNoteFieldList"
-              type="Invoice"
-            />
+          <div class="relative w-full lg:col-span-7 flex flex-col gap-6">
+            <!-- Section: Terms & Conditions / Footer -->
+            <div class="p-4 border glass rounded-xl md:p-6">
+              <div class="pb-2.5 mb-4 border-b border-line-light text-xs font-semibold uppercase tracking-wide text-muted">
+                Terms &amp; Conditions / Footer
+              </div>
 
-            <!-- Invoice Payment Link: a recurring invoice's copies use the company default -->
-            <BaseInputGroup
-              v-if="!isRecurring"
-              :label="$t('invoices.payment_link')"
-              :help-text="$t('invoices.payment_link_help')"
-              :content-loading="isLoadingContent"
-              :error="v$.payment_link?.$error && v$.payment_link.$errors[0].$message"
-              class="mt-6 mb-6"
-            >
-              <BaseInput
-                v-model="invoiceStore.newInvoice.payment_link"
-                type="url"
-                placeholder="https://"
-                :content-loading="isLoadingContent"
-                :invalid="v$.payment_link?.$error"
-                @input="v$.payment_link?.$touch()"
+              <!-- Invoice Custom Notes -->
+              <DocumentNotes
+                :store="invoiceStore"
+                store-prop="newInvoice"
+                :fields="invoiceNoteFieldList"
+                type="Invoice"
               />
-            </BaseInputGroup>
+
+              <!-- Invoice Payment Link: a recurring invoice's copies use the company default -->
+              <BaseInputGroup
+                v-if="!isRecurring"
+                :label="$t('invoices.payment_link')"
+                :help-text="$t('invoices.payment_link_help')"
+                :content-loading="isLoadingContent"
+                :error="v$.payment_link?.$error && v$.payment_link.$errors[0].$message"
+                class="mt-4"
+              >
+                <BaseInput
+                  v-model="invoiceStore.newInvoice.payment_link"
+                  type="url"
+                  placeholder="https://"
+                  :content-loading="isLoadingContent"
+                  :invalid="v$.payment_link?.$error"
+                  @input="v$.payment_link?.$touch()"
+                />
+              </BaseInputGroup>
+
+              <div class="grid grid-cols-1 gap-4 mt-4 md:grid-cols-2">
+                <BaseInputGroup
+                  label="Validity / Payment Note (Optional)"
+                  :content-loading="isLoadingContent"
+                >
+                  <BaseInput
+                    v-model="invoiceStore.newInvoice.validity_note"
+                    placeholder="e.g. Valid for 30 days"
+                    :content-loading="isLoadingContent"
+                  />
+                </BaseInputGroup>
+
+                <BaseInputGroup
+                  label="Footer Registration / GSTIN (Optional)"
+                  :content-loading="isLoadingContent"
+                >
+                  <BaseInput
+                    v-model="invoiceStore.newInvoice.footer_registration"
+                    placeholder="e.g. Reg. No. / GSTIN"
+                    :content-loading="isLoadingContent"
+                  />
+                </BaseInputGroup>
+              </div>
+
+              <SectionExtraFields
+                :store="invoiceStore"
+                store-prop="newInvoice"
+                section="terms_footer"
+                :is-loading="isLoadingContent"
+              />
+            </div>
 
             <!-- Invoice Template Button -->
-            <TemplateSelectButton
-              :store="invoiceStore"
-              store-prop="newInvoice"
-              :is-mark-as-default="isMarkAsDefault"
-            />
-            <SelectTemplateModal />
+            <div>
+              <TemplateSelectButton
+                :store="invoiceStore"
+                store-prop="newInvoice"
+                :is-mark-as-default="isMarkAsDefault"
+              />
+              <SelectTemplateModal />
+            </div>
           </div>
 
-          <DocumentTotals
-            :currency="invoiceStore.newInvoice.selectedCurrency"
-            :is-loading="isLoadingContent"
-            :store="invoiceStore"
-            store-prop="newInvoice"
-            tax-popup-type="invoice"
-          />
+          <div class="w-full lg:col-span-5 lg:flex lg:justify-end">
+            <DocumentTotals
+              :currency="invoiceStore.newInvoice.selectedCurrency"
+              :is-loading="isLoadingContent"
+              :store="invoiceStore"
+              store-prop="newInvoice"
+              tax-popup-type="invoice"
+            />
+          </div>
         </div>
       </BaseScrollPane>
     </form>
@@ -167,6 +240,7 @@ import {
   helpers,
   requiredIf,
   decimal,
+  email,
 } from '@vuelidate/validators'
 import useVuelidate from '@vuelidate/core'
 import { useInvoiceStore } from '../store'
@@ -190,6 +264,7 @@ import {
   DocumentNotes,
   TemplateSelectButton,
   SelectTemplateModal,
+  SectionExtraFields,
 } from '../../../shared/document-form'
 
 const invoiceStore = useInvoiceStore()
@@ -206,6 +281,13 @@ const isSaving = ref<boolean>(false)
 const isMarkAsDefault = ref<boolean>(false)
 const isRecurring = ref<boolean>(false)
 
+/** Document type: Invoice or Estimate. Defaults to Invoice for backward
+ * compatibility; switching to Estimate routes the save through the estimate
+ * store instead of the invoice store, so the record lands on the estimates
+ * table with the right label and routes.
+ */
+const documentType = ref<'INVOICE' | 'ESTIMATE'>('INVOICE')
+
 // Auto-due-date bookkeeping: tracks whether the user has manually edited the
 // due date, so the invoice_date watcher can avoid clobbering a manual value.
 const dueDateManuallyChanged = ref<boolean>(false)
@@ -221,7 +303,7 @@ const isLoadingContent = computed<boolean>(
 const pageTitle = computed<string>(() => {
   if (isRecurringEdit.value) return t('recurring_invoices.edit_invoice')
   if (isEdit.value) return t('invoices.edit_invoice')
-  return t('invoices.new_invoice')
+  return documentType.value === 'ESTIMATE' ? t('estimates.new_estimate') : t('invoices.new_invoice')
 })
 
 const isEdit = computed<boolean>(() =>
@@ -245,23 +327,87 @@ const extensionFormContext = entityFormContext('invoice', {
 const formActions = useEntityContributions('actions:form', 'invoice')
 const saveHooks = useEntitySaveHooks()
 
-const rules = computed(() => {
-  if (isRecurring.value) {
-    return {
-      customer_id: {
-        required: helpers.withMessage(t('validation.required'), required),
-      },
+const EXTENDED_SYNC_KEYS = [
+  'is_walk_in',
+  'customer_name',
+  'customer_email',
+  'customer_phone',
+  'customer_billing_address',
+  'customer_tax_id',
+  'payment_method',
+  'payment_terms',
+  'regularity',
+  'sender_pan_cin',
+  'document_label',
+  'po_number',
+  'reference_number',
+  'upi_id',
+  'amount_in_words',
+  'signatory_id',
+  'show_signature',
+  'show_seal',
+  'signatory_name',
+  'signatory_designation',
+  'validity_note',
+  'footer_registration',
+  'section_extra_fields',
+] as const
+
+function syncExtendedFields(
+  source: Record<string, unknown>,
+  target: Record<string, unknown>,
+): void {
+  for (const key of EXTENDED_SYNC_KEYS) {
+    if (key in source) {
+      target[key] = key === 'section_extra_fields' && source[key] !== null && typeof source[key] === 'object'
+        ? cloneDeep(source[key])
+        : source[key]
     }
   }
+}
+
+const customerSelectionRequired = () =>
+  !invoiceStore.newInvoice.is_walk_in && !String(invoiceStore.newInvoice.customer_name ?? '').trim()
+
+const walkInNameRequired = () =>
+  Boolean(invoiceStore.newInvoice.is_walk_in) || !invoiceStore.newInvoice.customer_id
+
+const saveLabel = computed<string>(() => {
+  if (isRecurring.value) return t('recurring_invoices.save_invoice')
+  return documentType.value === 'ESTIMATE' ? t('estimates.save_estimate') : t('invoices.save_invoice')
+})
+
+const rules = computed(() => {
+  const customerRules: Record<string, unknown> = {
+    customer_email: {
+      email: helpers.withMessage(t('validation.email'), email),
+    },
+  }
+
+  const needsCustomerSelection =
+    !invoiceStore.newInvoice.is_walk_in && !String(invoiceStore.newInvoice.customer_name ?? '').trim()
+
+  if (needsCustomerSelection) {
+    customerRules.customer_id = {
+      required: helpers.withMessage(t('validation.required'), required),
+    }
+  } else {
+    customerRules.customer_name = {
+      required: helpers.withMessage(t('validation.required'), required),
+    }
+  }
+
+  if (isRecurring.value) {
+    return customerRules
+  }
+
   return {
+    ...customerRules,
     invoice_date: {
       required: helpers.withMessage(t('validation.required'), required),
     },
     reference_number: {
       maxLength: helpers.withMessage(t('validation.price_maxlength'), maxLength(255)),
-    },
-    customer_id: {
-      required: helpers.withMessage(t('validation.required'), required),
     },
     invoice_number: {
       required: helpers.withMessage(t('validation.required'), required),
@@ -286,7 +432,14 @@ const v$ = useVuelidate(
 
 // Initialization
 invoiceStore.resetCurrentInvoice()
-v$.value.$reset
+v$.value.$reset()
+
+watch(
+  () => invoiceStore.newInvoice.is_walk_in,
+  () => {
+    v$.value.$reset()
+  },
+)
 
 // Check for recurring mode
 if (route.query.recurring === '1' || isRecurringEdit.value) {
@@ -299,9 +452,10 @@ recurringInvoiceStore.initFrequencies(t)
 if (isRecurringEdit.value) {
   // Editing a recurring invoice — load its data into both stores
   recurringInvoiceStore.resetCurrentRecurringInvoice()
+  invoiceStore.fetchInvoiceSignatories()
   recurringInvoiceStore.fetchRecurringInvoiceInitialSettings(
     true,
-    { id: route.params.id as string, query: route.query as Record<string, string> },
+    { id: route.params.id as string, query: route.query as unknown as Record<string, string> },
   ).then(() => {
     // Sync recurring data to invoice store for the shared form fields
     const ri = recurringInvoiceStore.newRecurringInvoice
@@ -320,36 +474,96 @@ if (isRecurringEdit.value) {
     invoiceStore.newInvoice.currency_id = ri.currency_id as typeof invoiceStore.newInvoice.currency_id
     invoiceStore.newInvoice.exchange_rate = ri.exchange_rate as typeof invoiceStore.newInvoice.exchange_rate
     invoiceStore.newInvoice.customFields = ri.customFields as typeof invoiceStore.newInvoice.customFields
+    syncExtendedFields(
+      ri as unknown as Record<string, unknown>,
+      invoiceStore.newInvoice as unknown as Record<string, unknown>,
+    )
+    if (!invoiceStore.newInvoice.regularity && ri.frequency) {
+      invoiceStore.newInvoice.regularity = ri.selectedFrequency?.label ?? ri.frequency
+    }
   })
 } else if (!isRecurring.value) {
   // Normal invoice create/edit
   invoiceStore.fetchInvoiceInitialSettings(
     isEdit.value,
-    { id: route.params.id as string, query: route.query as Record<string, string> },
+    { id: route.params.id as string, query: route.query as unknown as Record<string, string> },
   )
 } else {
   // New recurring invoice — just initialize
   recurringInvoiceStore.resetCurrentRecurringInvoice()
   invoiceStore.fetchInvoiceInitialSettings(
     false,
-    { query: route.query as Record<string, string> },
+    { query: route.query as unknown as Record<string, string> },
   )
 }
 
-// Initialize recurring store when toggled on manually
+// Preserve shared fields (payment, regularity, signatory, walk-in, and extras)
+// when switching between Invoice, Estimate, and Recurring modes.
 watch(isRecurring, (newVal) => {
   if (newVal && !isRecurringEdit.value) {
     recurringInvoiceStore.resetCurrentRecurringInvoice()
+    syncExtendedFields(
+      invoiceStore.newInvoice as unknown as Record<string, unknown>,
+      recurringInvoiceStore.newRecurringInvoice as unknown as Record<string, unknown>,
+    )
+  } else if (!newVal && !isRecurringEdit.value) {
+    syncExtendedFields(
+      recurringInvoiceStore.newRecurringInvoice as unknown as Record<string, unknown>,
+      invoiceStore.newInvoice as unknown as Record<string, unknown>,
+    )
+  }
+})
+
+watch(
+  () => recurringInvoiceStore.newRecurringInvoice.frequency,
+  (freq) => {
+    if (!isRecurring.value || !freq) return
+    const matched = recurringInvoiceStore.frequencies.find((f) => f.value === freq)
+    invoiceStore.newInvoice.regularity = matched?.label ?? freq
+  },
+)
+
+let cachedInvoiceNumber = ''
+let cachedEstimateNumber = ''
+
+watch(documentType, async (newType, oldType) => {
+  const { useEstimateStore } = await import('../../estimates/store')
+  const estimateStore = useEstimateStore()
+
+  if (newType === 'ESTIMATE') {
+    if (!isEdit.value && oldType === 'INVOICE') {
+      cachedInvoiceNumber = invoiceStore.newInvoice.invoice_number
+      if (!cachedEstimateNumber) {
+        try {
+          const res = await estimateStore.getNextNumber()
+          cachedEstimateNumber = res?.data?.nextNumber ?? ''
+        } catch {
+          // keep current number if fetch fails
+        }
+      }
+      if (cachedEstimateNumber) {
+        invoiceStore.newInvoice.invoice_number = cachedEstimateNumber
+      }
+    }
+    syncExtendedFields(
+      invoiceStore.newInvoice as unknown as Record<string, unknown>,
+      estimateStore.newEstimate as unknown as Record<string, unknown>,
+    )
+  } else if (newType === 'INVOICE' && !isEdit.value && oldType === 'ESTIMATE') {
+    cachedEstimateNumber = invoiceStore.newInvoice.invoice_number
+    if (cachedInvoiceNumber) {
+      invoiceStore.newInvoice.invoice_number = cachedInvoiceNumber
+    }
   }
 })
 
 watch(
   () => invoiceStore.newInvoice.customer,
   (newVal) => {
-    if (newVal && (newVal as Record<string, unknown>).currency) {
+    if (newVal && (newVal as unknown as Record<string, unknown>).currency) {
       invoiceStore.newInvoice.selectedCurrency = (
-        newVal as Record<string, unknown>
-      ).currency as Record<string, unknown>
+        newVal as unknown as Record<string, unknown>
+      ).currency as unknown as Record<string, unknown>
     }
   },
 )
@@ -445,6 +659,29 @@ async function submitForm(): Promise<void> {
 
         // Shared fields from invoice form
         customer_id: invoiceData.customer_id,
+        is_walk_in: invoiceData.is_walk_in,
+        customer_name: invoiceData.customer_name,
+        customer_email: invoiceData.customer_email,
+        customer_phone: invoiceData.customer_phone,
+        customer_billing_address: invoiceData.customer_billing_address,
+        customer_tax_id: invoiceData.customer_tax_id,
+        payment_method: invoiceData.payment_method,
+        payment_terms: invoiceData.payment_terms,
+        regularity: invoiceData.regularity || recurringData.selectedFrequency?.label || recurringData.frequency,
+        sender_pan_cin: invoiceData.sender_pan_cin,
+        document_label: invoiceData.document_label,
+        po_number: invoiceData.po_number,
+        reference_number: invoiceData.reference_number,
+        upi_id: invoiceData.upi_id,
+        amount_in_words: invoiceData.amount_in_words,
+        signatory_id: invoiceData.signatory_id,
+        show_signature: invoiceData.show_signature,
+        show_seal: invoiceData.show_seal,
+        signatory_name: invoiceData.signatory_name,
+        signatory_designation: invoiceData.signatory_designation,
+        validity_note: invoiceData.validity_note,
+        footer_registration: invoiceData.footer_registration,
+        section_extra_fields: cloneDeep(invoiceData.section_extra_fields),
         discount: invoiceData.discount,
         discount_type: invoiceData.discount_type,
         discount_val: invoiceData.discount_val,
@@ -475,6 +712,76 @@ async function submitForm(): Promise<void> {
         response = await recurringInvoiceStore.addRecurringInvoice(data)
       }
       router.push(`/admin/recurring-invoices/${response.data.data.id}/view`)
+    } else if (documentType.value === 'ESTIMATE') {
+      // Route to estimate store when document type is Estimate
+      const { useEstimateStore } = await import('../../estimates/store')
+      const estimateStore = useEstimateStore()
+
+      // Sync invoice form data to estimate store
+      estimateStore.newEstimate.customer = invoiceStore.newInvoice.customer
+      estimateStore.newEstimate.customer_id = invoiceStore.newInvoice.customer_id
+      estimateStore.newEstimate.items = invoiceStore.newInvoice.items
+      estimateStore.newEstimate.taxes = invoiceStore.newInvoice.taxes
+      estimateStore.newEstimate.notes = invoiceStore.newInvoice.notes
+      estimateStore.newEstimate.discount = invoiceStore.newInvoice.discount
+      estimateStore.newEstimate.discount_type = invoiceStore.newInvoice.discount_type
+      estimateStore.newEstimate.discount_val = invoiceStore.newInvoice.discount_val
+      estimateStore.newEstimate.discount_per_item = invoiceStore.newInvoice.discount_per_item
+      estimateStore.newEstimate.tax_per_item = invoiceStore.newInvoice.tax_per_item
+      estimateStore.newEstimate.tax_included = invoiceStore.newInvoice.tax_included
+      estimateStore.newEstimate.template_name = invoiceStore.newInvoice.template_name
+      estimateStore.newEstimate.currency_id = invoiceStore.newInvoice.currency_id
+      estimateStore.newEstimate.exchange_rate = invoiceStore.newInvoice.exchange_rate
+      estimateStore.newEstimate.customFields = invoiceStore.newInvoice.customFields
+      estimateStore.newEstimate.selectedCurrency = invoiceStore.newInvoice.selectedCurrency
+      estimateStore.newEstimate.estimate_date = invoiceStore.newInvoice.invoice_date
+      estimateStore.newEstimate.expiry_date = invoiceStore.newInvoice.due_date
+      estimateStore.newEstimate.estimate_number = invoiceStore.newInvoice.invoice_number
+      syncExtendedFields(
+        invoiceStore.newInvoice as unknown as Record<string, unknown>,
+        estimateStore.newEstimate as unknown as Record<string, unknown>,
+      )
+      if (!estimateStore.newEstimate.template_name?.startsWith('estimate')) {
+        estimateStore.newEstimate.template_name = 'estimate1'
+      }
+
+      const data: Record<string, unknown> = {
+        ...cloneDeep(estimateStore.newEstimate),
+        sub_total: Math.round(estimateStore.getSubTotal),
+        total: Math.round(estimateStore.getTotal),
+        tax: Math.round(estimateStore.getTotalTax),
+      }
+
+      const items = data.items as Array<Record<string, unknown>>
+      if (data.discount_per_item === 'YES') {
+        items.forEach((item, index) => {
+          if (item.discount_type === 'fixed') {
+            items[index].discount = Math.round((item.discount as number) * 100)
+          }
+        })
+      } else {
+        if (data.discount_type === 'fixed') {
+          data.discount = Math.round((data.discount as number) * 100)
+        }
+      }
+
+      const taxes = data.taxes as Array<Record<string, unknown>>
+      if (data.tax_per_item !== 'YES' && taxes.length) {
+        data.tax_type_ids = taxes.map((tax) => tax.tax_type_id)
+      }
+
+      const action = isEdit.value
+        ? estimateStore.updateEstimate
+        : estimateStore.addEstimate
+
+      const res = await action(data)
+      if (res.data.data) {
+        // The estimate is saved; module hooks cannot fail the save.
+        const handled = await saveHooks.run('estimate', res.data.data, extensionFormContext)
+        if (!handled) {
+          router.push(`/admin/estimates/${res.data.data.id}/view`)
+        }
+      }
     } else {
       const data: Record<string, unknown> = {
         ...cloneDeep(invoiceStore.newInvoice),

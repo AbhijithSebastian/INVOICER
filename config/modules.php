@@ -84,7 +84,7 @@ return [
     ],
 
     'paths' => [
-        'modules' => base_path('Modules'),
+        'modules' => env('MODULES_PATH', base_path('Modules')),
         'assets' => public_path('modules'),
         'migration' => base_path('database/migrations'),
         'app_folder' => 'app/',

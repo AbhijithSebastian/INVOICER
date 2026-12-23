@@ -141,8 +141,8 @@ async function addItemUnit(): Promise<void> {
     title: t('settings.customization.items.add_item_unit'),
     componentName: 'ItemUnitModal',
     size: 'sm',
-    refreshData: (unit: { id: number }) => {
-      itemStore.currentItem.unit_id = unit.id
+    refreshData: (unit: unknown) => {
+      itemStore.currentItem.unit_id = (unit as { id: number }).id
     },
   })
 }
@@ -188,7 +188,7 @@ async function submitItem(): Promise<void> {
 
     if (itemStore.currentItem.taxes) {
       data.taxes = itemStore.currentItem.taxes.map((tax) => ({
-        tax_type_id: (tax as Record<string, unknown>).tax_type_id ?? tax.id,
+        tax_type_id: (tax as unknown as Record<string, unknown>).tax_type_id ?? tax.id,
         calculation_type: tax.calculation_type,
         fixed_amount: tax.fixed_amount,
         amount:

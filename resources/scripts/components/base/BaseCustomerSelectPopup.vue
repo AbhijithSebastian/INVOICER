@@ -71,7 +71,7 @@ async function fetchInitialCustomers(): Promise<void> {
   try {
     await customerStore.fetchCustomers({
       orderByField: '',
-      orderBy: '',
+      orderBy: undefined,
     })
   } finally {
     isLoadingCustomers.value = false

@@ -105,7 +105,7 @@ export const exchangeRateService = {
   // Backend returns { exchangeRate: [number] } or { error: string }
   async getRate(currencyId: number): Promise<ExchangeRateResponse> {
     const { data } = await client.get(`${API.CURRENCIES}/${currencyId}/exchange-rate`)
-    const raw = data as Record<string, unknown>
+    const raw = data as unknown as Record<string, unknown>
 
     if (raw.exchangeRate && Array.isArray(raw.exchangeRate)) {
       return { exchangeRate: Number(raw.exchangeRate[0]) ?? null }
@@ -117,7 +117,7 @@ export const exchangeRateService = {
   // Backend returns { success: true, message: "provider_active" } or { error: "no_active_provider" }
   async getActiveProvider(currencyId: number): Promise<ActiveProviderResponse> {
     const { data } = await client.get(`${API.CURRENCIES}/${currencyId}/active-provider`)
-    const raw = data as Record<string, unknown>
+    const raw = data as unknown as Record<string, unknown>
 
     return { hasActiveProvider: raw.success === true }
   },

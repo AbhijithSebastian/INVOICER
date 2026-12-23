@@ -26,7 +26,7 @@ function pdfCurrency(array $attributes = []): Currency
 
 function pdfSymbol(string $symbol = '$'): string
 {
-    return '<span style="font-family: DejaVu Sans;">'.$symbol.'</span>';
+    return '<span style="font-family: \'NotoSans\', \'DejaVu Sans\';">'.$symbol.'</span>';
 }
 
 test('a positive amount keeps the symbol against the digits', function () {
@@ -112,7 +112,7 @@ test('the same input types the templates pass are still accepted', function () {
 
 test('the symbol keeps its DejaVu Sans span so it renders in any font', function () {
     expect(format_money_pdf(-2473800, pdfCurrency()))
-        ->toContain('<span style="font-family: DejaVu Sans;">$</span>')
+        ->toContain('<span style="font-family: \'NotoSans\', \'DejaVu Sans\';">$</span>')
         // The sign sits outside the span, in the document font.
         ->toStartWith('-<span');
 });

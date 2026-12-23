@@ -72,6 +72,12 @@ const PREFERRED_LINKS = [
   '/admin/customers',
   '/admin/expenses',
 ]
+const ADMIN_PREFERRED_LINKS = [
+  '/admin/administration/dashboard',
+  '/admin/administration/companies',
+  '/admin/administration/users',
+  '/admin/administration/settings',
+]
 const TAB_COUNT = 4
 
 const { t } = useI18n()
@@ -84,13 +90,13 @@ const { activeMenuLink, hasActiveUrl } = useActiveMenuLink(route)
 const tabs = computed<MenuItem[]>(() => {
   const items = globalStore.menuGroups.flat()
 
-  if (companyStore.isAdminMode) {
-    return items.slice(0, TAB_COUNT)
-  }
+  const preferredLinks = companyStore.isAdminMode
+    ? ADMIN_PREFERRED_LINKS
+    : PREFERRED_LINKS
 
-  const preferred = PREFERRED_LINKS.map((link) =>
-    items.find((item) => item.link === link),
-  ).filter((item): item is MenuItem => !!item)
+  const preferred = preferredLinks
+    .map((link) => items.find((item) => item.link === link))
+    .filter((item): item is MenuItem => !!item)
 
   const rest = items.filter((item) => !preferred.includes(item))
 

@@ -75,6 +75,7 @@
           >
             {{ estimateData.customer.name }}
           </router-link>
+          <span v-else>{{ estimateData.customer_name || '-' }}</span>
         </BaseStat>
         <BaseStat :label="$t('reports.estimates.estimate_date')">
           {{ estimateData.formatted_estimate_date }}

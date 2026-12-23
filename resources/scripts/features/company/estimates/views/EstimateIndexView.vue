@@ -181,7 +181,7 @@
           >
             {{ row.data.customer.name }}
           </router-link>
-          <span v-else>{{ row.data.customer?.name ?? '-' }}</span>
+          <span v-else>{{ row.data.customer_name ?? row.data.customer?.name ?? '-' }}</span>
         </template>
 
         <template #cell-status="{ row }">
@@ -193,7 +193,7 @@
         <template #cell-total="{ row }">
           <BaseFormatMoney
             :amount="row.data.total"
-            :currency="row.data.customer.currency"
+            :currency="row.data.customer?.currency ?? row.data.currency"
           />
         </template>
 

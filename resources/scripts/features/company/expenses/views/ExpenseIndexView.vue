@@ -381,7 +381,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
   const data = {
     ...filters,
     orderByField: sort.fieldName || 'created_at',
-    orderBy: sort.order || 'desc',
+    orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
   }
 

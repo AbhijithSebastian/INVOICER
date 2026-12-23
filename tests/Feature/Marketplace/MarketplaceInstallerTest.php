@@ -12,9 +12,9 @@ use Sample\UpgradeProbe\Warmup;
 use Tests\Support\ModuleBundleFixture;
 
 afterEach(function () {
-    File::deleteDirectory(base_path('Modules/SecureProbe'));
-    File::deleteDirectory(base_path('Modules/.staging'));
-    File::deleteDirectory(base_path('Modules/.backups'));
+    File::deleteDirectory(modules_path('SecureProbe'));
+    File::deleteDirectory(modules_path('.staging'));
+    File::deleteDirectory(modules_path('.backups'));
 });
 
 it('installs an exact signed marketplace archive', function () {
@@ -24,7 +24,7 @@ it('installs an exact signed marketplace archive', function () {
     $result = app(MarketplaceInstaller::class)->install('secure-probe', '1.0.0', 'stable');
 
     expect($result['success'])->toBeTrue()
-        ->and(base_path('Modules/SecureProbe/module.json'))->toBeFile()
+        ->and(modules_path('SecureProbe/module.json'))->toBeFile()
         ->and(Module::query()->where('name', 'SecureProbe')->value('version'))->toBe('1.0.0');
 });
 
@@ -37,7 +37,7 @@ it('uninstalls a signed module and refreshes the runtime', function () {
     $result = app(MarketplaceUninstaller::class)->uninstall('SecureProbe', false);
 
     expect($result['success'])->toBeTrue()
-        ->and(base_path('Modules/SecureProbe'))->not->toBeDirectory()
+        ->and(modules_path('SecureProbe'))->not->toBeDirectory()
         ->and(Module::query()->where('name', 'SecureProbe')->value('installed'))->toBeFalse();
 });
 
@@ -117,7 +117,7 @@ it('rejects path traversal archives even with valid signed integrity metadata', 
     $result = app(MarketplaceInstaller::class)->install('secure-probe', '1.0.0', 'stable');
 
     expect($result['success'])->toBeFalse()->and($result['error'])->toContain('unsafe path')
-        ->and(base_path('Modules/SecureProbe'))->not->toBeDirectory();
+        ->and(modules_path('SecureProbe'))->not->toBeDirectory();
 });
 
 it('restores installation state when a module migration fails', function () {
@@ -143,7 +143,7 @@ PHP,
     $result = app(MarketplaceInstaller::class)->install('secure-probe', '1.0.0', 'stable');
 
     expect($result['success'])->toBeFalse()
-        ->and(base_path('Modules/SecureProbe'))->not->toBeDirectory()
+        ->and(modules_path('SecureProbe'))->not->toBeDirectory()
         ->and(Module::query()->where('name', 'SecureProbe')->value('state'))->toBe('failed');
 });
 
@@ -233,7 +233,7 @@ it('installs a bundled archive and loads its bundled classes', function () {
     $result = app(MarketplaceInstaller::class)->install('secure-probe', '1.0.0', 'stable');
 
     expect($result['success'])->toBeTrue()
-        ->and(base_path('Modules/SecureProbe/bundle/bundle.json'))->toBeFile()
+        ->and(modules_path('SecureProbe/bundle/bundle.json'))->toBeFile()
         ->and(Widget::VERSION)->toBe('1.0.0');
 });
 
@@ -249,7 +249,7 @@ it('refuses a bundled archive that does not fit the installed host packages and 
     expect($result['success'])->toBeFalse()
         ->and($result['error'])->toContain('Module bundle does not fit this InvoiceShelf')
         ->and($result['error'])->toContain('needs laravel/framework ^9.0')
-        ->and(base_path('Modules/SecureProbe'))->not->toBeDirectory();
+        ->and(modules_path('SecureProbe'))->not->toBeDirectory();
 });
 
 it('refuses a bundled archive on a host that predates the bundled module API', function () {
@@ -260,7 +260,7 @@ it('refuses a bundled archive on a host that predates the bundled module API', f
     $result = app(MarketplaceInstaller::class)->install('secure-probe', '1.0.0', 'stable');
 
     expect($result['success'])->toBeFalse()
-        ->and(base_path('Modules/SecureProbe'))->not->toBeDirectory();
+        ->and(modules_path('SecureProbe'))->not->toBeDirectory();
 });
 
 it('still refuses third-party requirements from a host-provided-only module', function () {
