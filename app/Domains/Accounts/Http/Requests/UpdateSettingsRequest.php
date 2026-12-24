@@ -50,6 +50,7 @@ class UpdateSettingsRequest extends FormRequest
             'settings.pdf_filename_format' => ['nullable', 'string', 'max:255'],
             'settings.'.InvoicePaymentLinks::SETTING => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'settings.'.InvoicePaymentLinks::QR_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
+            'settings.default_invoice_template' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -95,7 +96,7 @@ class UpdateSettingsRequest extends FormRequest
     {
         $settings = $this->input('settings');
 
-        foreach ([InvoicePaymentLinks::SETTING, 'pdf_filename_format'] as $option) {
+        foreach ([InvoicePaymentLinks::SETTING, 'pdf_filename_format', 'default_invoice_template'] as $option) {
             if (array_key_exists($option, $settings) && $settings[$option] === null) {
                 $settings[$option] = '';
             }

@@ -1,8 +1,15 @@
 # INVOICER development environment
 
-The repository includes a Docker Compose development stack for Linux and macOS.
-It provides PHP 8.4, nginx, your chosen database, Adminer, and Mailpit. An
-optional Gotenberg service is available for PDF development.
+The repository includes a Docker Compose development stack for Linux, macOS,
+and Windows. It provides PHP 8.4, nginx, your chosen database, Adminer, and
+Mailpit. An optional Gotenberg service is available for PDF development.
+
+> On Windows, use the Windows override alongside the database file you want,
+> for example `docker compose -f docker/development/docker-compose.sqlite.yml
+> -f docker/development/docker-compose.windows.override.yml up`. The app is
+> then at <http://localhost:8081>; Adminer stays at `localhost:8080` and
+> Mailpit at `localhost:8025`.
+
 
 > This stack is for development only. For a production installation, see the
 > [upstream InvoiceShelf Docker repository](https://github.com/InvoiceShelf/docker).

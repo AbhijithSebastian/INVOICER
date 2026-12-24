@@ -1,2 +1,6 @@
 *
 !.gitignore
+!invoice/
+!invoice/original_template.blade.php
+!invoice/original_template.png
+!invoice/custom_a4.blade.php

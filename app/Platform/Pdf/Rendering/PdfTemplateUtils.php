@@ -105,9 +105,15 @@ class PdfTemplateUtils
             ];
         }
 
-        if ($templateType === 'invoice' && isset($formatted['original_template'])) {
-            // Invoice documents use the company's own design only.
-            return [$formatted['original_template']];
+        if ($templateType === 'invoice') {
+            // Invoice documents use the company's own design; hide shipped
+            // built-ins so custom uploads stay selectable while the original
+            // template still renders as the fallback.
+            $reserved = ['invoice1', 'invoice2', 'invoice3'];
+
+            return array_values(array_filter($formatted, function (array $entry) use ($reserved): bool {
+                return ! in_array($entry['name'], $reserved, true);
+            }));
         }
 
         return array_values($formatted);

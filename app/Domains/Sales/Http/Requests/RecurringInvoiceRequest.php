@@ -7,6 +7,7 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
 use App\Domains\Sales\Application\Composition\DocumentAttributeHelpers;
 use App\Domains\Sales\Models\RecurringInvoice;
+use App\Platform\Pdf\Rules\PdfTemplateExists;
 use App\Rules\BelongsToCompany;
 use App\Rules\CronFrequency;
 use App\Support\DocumentTotals;
@@ -131,6 +132,7 @@ class RecurringInvoiceRequest extends FormRequest
             'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             'taxes' => ['sometimes', 'array'],
             'taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
+            'template_name' => ['nullable', 'string', new PdfTemplateExists('invoice')],
             ...$this->extendedDocumentRules(),
         ];
 

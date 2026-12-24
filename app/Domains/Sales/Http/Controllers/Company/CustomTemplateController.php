@@ -31,11 +31,6 @@ class CustomTemplateController extends Controller
         'color-profile', 'document', 'position-try', 'font-palette-values',
     ];
 
-    private function viewDir(): string
-    {
-        return resource_path('views/app/pdf/invoice');
-    }
-
     private function diskDir(): string
     {
         return 'invoice';

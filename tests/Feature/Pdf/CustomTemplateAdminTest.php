@@ -63,7 +63,7 @@ test('a company member who is not the owner gets 403', function () {
     getJson('/api/v1/admin/signatories', $this->headers)->assertStatus(403);
 });
 
-test('custom templates are created on disk and only the invoice source of truth is listed', function () {
+test('custom templates are created on disk and listed with the invoice source of truth', function () {
     Storage::fake('pdf_templates');
     Storage::disk('pdf_templates')->put('invoice/original_template.blade.php', '<html></html>');
     Sanctum::actingAs($this->owner, ['*']);
@@ -78,9 +78,11 @@ test('custom templates are created on disk and only the invoice source of truth 
     Storage::disk('pdf_templates')->assertExists('invoice/custom_design.blade.php');
 
     $list = collect(getJson('/api/v1/admin/invoice-templates', $this->headers)->assertOk()->json('templates'))->keyBy('name');
-    expect($list->keys()->all())->toBe(['original_template']);
+    expect($list->keys()->all())->toBe(['original_template', 'custom_design']);
     expect($list['original_template']['is_built_in'])->toBeFalse()
-        ->and($list['original_template']['is_default'])->toBeTrue();
+        ->and($list['original_template']['is_default'])->toBeTrue()
+        ->and($list['custom_design']['is_built_in'])->toBeFalse()
+        ->and($list['custom_design']['is_default'])->toBeFalse();
 
     delete('/api/v1/admin/invoice-templates/custom_design', [], $this->headers)->assertOk();
     Storage::disk('pdf_templates')->assertMissing('invoice/custom_design.blade.php');
